@@ -1,0 +1,23 @@
+import type { Role } from "@prisma/client";
+
+export const ROTULO_ROLE: Record<Role, string> = {
+  MEDICO: "Médico",
+  NUTRICIONISTA: "Nutricionista",
+  FISIOTERAPEUTA: "Fisioterapeuta",
+  EDUCADOR_FISICO: "Educador físico",
+  ADMIN: "Administrador",
+};
+
+/** Permissões por ação. A decisão terapêutica é sempre médica (seção 6 e 7). */
+export const PERMISSOES = {
+  cadastrarPaciente: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO", "ADMIN"],
+  verPaciente: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO", "ADMIN"],
+  registrarTriagem: ["MEDICO"],
+  gerenciarUsuarios: ["ADMIN"],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Permissao = keyof typeof PERMISSOES;
+
+export function pode(role: Role | undefined, acao: Permissao): boolean {
+  return !!role && (PERMISSOES[acao] as readonly Role[]).includes(role);
+}

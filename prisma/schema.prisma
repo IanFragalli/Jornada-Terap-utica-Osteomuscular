@@ -1,0 +1,329 @@
+// Jornada Terapêutica em Saúde Óssea e Muscular
+// Modelo de dados (seção 3 da especificação)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Usuários e auditoria ───────────────────────────
+
+enum Role {
+  MEDICO
+  NUTRICIONISTA
+  FISIOTERAPEUTA
+  EDUCADOR_FISICO
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  nome         String
+  email        String   @unique
+  senhaHash    String
+  role         Role
+  registro     String? // CRM / CRN / CREFITO / CREF
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  auditLogs     AuditLog[]
+  assessments   Assessment[]
+  interventions Intervention[]
+}
+
+/// Rastreabilidade: quem alterou, quando e por quê (seção 13) + logs de acesso (LGPD)
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  acao      String // CREATE | UPDATE | DELETE | VIEW | LOGIN | OVERRIDE
+  entidade  String
+  entidadeId String?
+  motivo    String?
+  dados     Json?
+  criadoEm  DateTime @default(now())
+
+  @@index([entidade, entidadeId])
+  @@index([userId])
+}
+
+// ─────────────────────────────── Paciente ───────────────────────────────
+
+enum Sexo {
+  FEMININO
+  MASCULINO
+}
+
+enum NivelAtividade {
+  SEDENTARIO
+  LEVE
+  MODERADO
+  INTENSO
+}
+
+enum StatusJornada {
+  TRIAGEM
+  ATIVO
+  EM_RENOVACAO
+  PREVENTIVO
+  ALTA
+}
+
+model Patient {
+  id             String   @id @default(cuid())
+  nome           String
+  dataNascimento DateTime
+  sexo           Sexo
+  pesoKg         Float
+  alturaCm       Float
+  imc            Float
+
+  historicoFamiliarFratura Boolean  @default(false)
+  comorbidades             String[]
+  medicamentosEmUso        String[]
+
+  tabagismo      Boolean        @default(false)
+  etilismo       Boolean        @default(false)
+  nivelAtividade NivelAtividade @default(SEDENTARIO)
+
+  // Corticosteroide (dose em mg/dia de prednisona-equivalente)
+  corticoideUso       Boolean @default(false)
+  corticoideDoseMgDia Float?
+  corticoideMeses     Int?
+
+  menopausa       Boolean @default(false)
+  idadeMenopausa  Int?
+
+  quedasUltimos12m Int       @default(0)
+  ultimaQueda      DateTime?
+
+  /// Consentimento explícito para tratamento de dados sensíveis (LGPD)
+  consentimentoLgpd   Boolean   @default(false)
+  consentimentoLgpdEm DateTime?
+
+  statusJornada StatusJornada @default(TRIAGEM)
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  fraturas    PreviousFracture[]
+  assessments Assessment[]
+  examOrders  ExamOrder[]
+  carePlans   CarePlan[]
+}
+
+enum MecanismoFratura {
+  FRAGILIDADE // queda da própria altura ou menor
+  TRAUMA_ALTA_ENERGIA
+  DESCONHECIDO
+}
+
+model PreviousFracture {
+  id        String           @id @default(cuid())
+  patientId String
+  patient   Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  local     String
+  data      DateTime
+  mecanismo MecanismoFratura
+}
+
+// ─────────────────────────── Avaliação / triagem ───────────────────────────
+
+enum RiskLevel {
+  BAIXO
+  MODERADO
+  ALTO
+  MUITO_ALTO
+}
+
+enum Abordagem {
+  A
+  B
+  C
+}
+
+model Assessment {
+  id            String   @id @default(cuid())
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  avaliadorId   String
+  avaliador     User     @relation(fields: [avaliadorId], references: [id])
+  dataAvaliacao DateTime @default(now())
+
+  // FRAX (valores lançados a partir da calculadora oficial FRAX Brasil)
+  fraxMaiorSemDmo   Float?
+  fraxQuadrilSemDmo Float?
+  fraxMaiorComDmo   Float?
+  fraxQuadrilComDmo Float?
+  fraxLimiarMaior   Float?
+  fraxLimiarQuadril Float?
+
+  tScoreMinimo Float?
+
+  /// Respostas completas do wizard (anamnese, SARC-F itens etc.)
+  criteriosTriagem Json
+
+  sarcF                 Int?
+  preensaoKg            Float?
+  sentarLevantar5xSeg   Float?
+  tugSeg                Float?
+  velocidadeMarchaMs    Float?
+  circPanturrilhaCm     Float?
+  apoioUnipodalSeg      Float?
+
+  // Resultado do motor de regras (sugestão)
+  riscoSugerido      RiskLevel
+  abordagemSugerida  Abordagem
+  justificativaMotor Json
+
+  // Decisão do profissional (pode divergir da sugestão)
+  classificacaoRisco    RiskLevel
+  abordagemDefinida     Abordagem
+  justificativaDecisao  String?
+
+  criadoEm DateTime @default(now())
+
+  examOrders ExamOrder[]
+}
+
+// ─────────────────────────────── Exames ───────────────────────────────
+
+enum TipoExame {
+  DENSITOMETRIA
+  LABORATORIAL
+  IMAGEM
+  FUNCIONAL
+}
+
+enum StatusExame {
+  PENDENTE
+  COLETADO
+  LAUDADO
+}
+
+enum MomentoJornada {
+  BASELINE
+  M3
+  M6
+  M9
+  M12
+}
+
+model ExamOrder {
+  id                  String         @id @default(cuid())
+  patientId           String
+  patient             Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  assessmentId        String?
+  assessment          Assessment?    @relation(fields: [assessmentId], references: [id])
+  carePlanId          String?
+  carePlan            CarePlan?      @relation(fields: [carePlanId], references: [id])
+  tipo                TipoExame
+  codigo              String // chave do catálogo
+  nome                String
+  justificativaClinica String
+  dataSolicitacao     DateTime       @default(now())
+  dataPrevista        DateTime?
+  dataResultado       DateTime?
+  resultado           Json?
+  status              StatusExame    @default(PENDENTE)
+  momento             MomentoJornada
+
+  @@index([patientId, momento])
+}
+
+// ─────────────────────────── Plano terapêutico ───────────────────────────
+
+enum StatusPlano {
+  ATIVO
+  CONCLUIDO
+  RENOVADO
+  SUSPENSO
+}
+
+model CarePlan {
+  id              String      @id @default(cuid())
+  patientId       String
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  tipoAbordagem   Abordagem
+  dataInicio      DateTime
+  duracaoMeses    Int // 3–12 (validado na aplicação)
+  status          StatusPlano @default(ATIVO)
+  objetivosPorFase Json
+  criteriosEvolucao Json
+  versao          Int         @default(1)
+  planoAnteriorId String?     @unique
+  planoAnterior   CarePlan?   @relation("Renovacao", fields: [planoAnteriorId], references: [id])
+  planoSeguinte   CarePlan?   @relation("Renovacao")
+  criadoEm        DateTime    @default(now())
+
+  interventions Intervention[]
+  prescriptions Prescription[]
+  followUps     FollowUp[]
+  examOrders    ExamOrder[]
+}
+
+enum CategoriaIntervencao {
+  NUTRICAO
+  FISIOTERAPIA
+  EXERCICIO
+  FARMACOLOGIA
+  SUPLEMENTACAO
+}
+
+model Intervention {
+  id                  String               @id @default(cuid())
+  carePlanId          String
+  carePlan            CarePlan             @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  categoria           CategoriaIntervencao
+  responsavelId       String?
+  responsavel         User?                @relation(fields: [responsavelId], references: [id])
+  descricao           String
+  frequencia          String
+  duracao             String
+  metasMensuraveis    Json
+  criterioProgressao  String
+}
+
+enum ViaTerapeutica {
+  INJETAVEL
+  ORAL_MANIPULADO
+  VENOSA
+  OUTRA
+}
+
+model Prescription {
+  id                          String         @id @default(cuid())
+  carePlanId                  String
+  carePlan                    CarePlan       @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  via                         ViaTerapeutica
+  principioAtivo              String
+  antirreabsortiva            Boolean        @default(false)
+  dose                        String
+  periodicidade               String
+  duracao                     String
+  indicacao                   String
+  monitoramentoExigido        Json
+  contraindicacoesVerificadas Json
+  examesControleVinculados    String[] // ids de ExamOrder
+  termoConsentimentoEm        DateTime?
+  detalhes                    Json? // lote, local de aplicação, fórmula, farmácia, protocolo de infusão…
+  criadoEm                    DateTime       @default(now())
+}
+
+model FollowUp {
+  id              String    @id @default(cuid())
+  carePlanId      String
+  carePlan        CarePlan  @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  data            DateTime
+  adesaoPercent   Int?
+  eventosAdversos Json?
+  examesMomento   String[]
+  evolucaoClinica String?
+  ajusteConduta   String?
+  proximoRetorno  DateTime?
+}
