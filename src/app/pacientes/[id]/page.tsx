@@ -74,7 +74,10 @@ export default async function PacientePage({ params }: { params: { id: string } 
       )}
 
       <section className="card space-y-3">
-        <h2 className="h2">Exames baseline</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="h2">Exames baseline</h2>
+          <Link href={`/pacientes/${p.id}/exames`} className="text-sm font-medium text-teal-800 hover:underline">Todos os exames e resultados →</Link>
+        </div>
         {p.examOrders.length === 0 ? <p className="muted">Nenhum exame solicitado.</p> : (
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500"><tr><th className="py-2">Exame</th><th>Justificativa clínica</th><th>Status</th></tr></thead>
