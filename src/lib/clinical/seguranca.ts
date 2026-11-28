@@ -37,10 +37,10 @@ export const LIMIARES = {
 } as const;
 
 /**
- * A_DEFINIR: validade de um resultado de controle "antes de cada ciclo".
- * A especificação não fixa o prazo. null = qualquer resultado laudado vale.
+ * VALIDADO_CLINICO: validade de um resultado de controle "antes de cada ciclo".
+ * A especificação não fixa o prazo; validado pelo médico responsável: 90 dias.
  */
-export const VALIDADE_EXAME_CONTROLE_DIAS: number | null = null;
+export const VALIDADE_EXAME_CONTROLE_DIAS: number | null = 90;
 
 export interface ExameRegistro {
   id: string;
@@ -204,8 +204,8 @@ export function exigeConsentimento(via: Via): boolean {
 // ───────────────────── Alertas do paciente (seção 11) ─────────────────────
 
 /**
- * VALIDAR: medicamentos com interação conhecida com suplementação de cálcio.
- * Lista de referência para alerta (não bloqueia). Confirmar com a equipe.
+ * VALIDADO_CLINICO: medicamentos com interação conhecida com suplementação de cálcio.
+ * Lista de referência para alerta (não bloqueia), validada pelo médico responsável.
  */
 export const INTERACOES_CALCIO: { termo: RegExp; nome: string }[] = [
   { termo: /levotiroxina|puran|synthroid|euthyrox/i, nome: "levotiroxina" },

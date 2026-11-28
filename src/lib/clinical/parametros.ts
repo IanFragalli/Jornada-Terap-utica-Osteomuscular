@@ -39,6 +39,8 @@ export const PARAMETROS = {
   corticoideDoseAltaMgDia: 7.5,
   /** "Uso prolongado" de corticoide para muito alto risco: ≥ N meses. Validado: 3 (mesmo critério da etapa 1). */
   corticoideProlongadoMeses: 3,
+  /** Sem fratura, com ≥ N fatores maiores → alto risco (a especificação define moderado como 1–2). Validado: 3. */
+  fatoresMaioresAlto: 3,
 } as const;
 
 export type Parametros = typeof PARAMETROS;

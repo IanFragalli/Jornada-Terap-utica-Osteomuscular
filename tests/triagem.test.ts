@@ -57,6 +57,15 @@ describe("classificação de risco — quatro níveis", () => {
     expect(r.abordagem.sugerida).toBe("A");
   });
 
+  it("2 fatores maiores sem fratura: MODERADO; 3 fatores: ALTO", () => {
+    const dois = avaliarTriagem(paciente({ tabagismo: true, historicoFamiliarFratura: true }), triagem());
+    expect(dois.risco.nivel).toBe("MODERADO");
+    const tres = avaliarTriagem(paciente({ tabagismo: true, historicoFamiliarFratura: true, pesoKg: 48 }), triagem());
+    expect(tres.fatoresMaiores).toHaveLength(3);
+    expect(tres.risco.nivel).toBe("ALTO");
+    expect(tres.risco.criterios[0]).toMatch(/3 fatores maiores/);
+  });
+
   it("MODERADO: FRAX próximo ao limiar sem fatores maiores", () => {
     const r = avaliarTriagem(paciente(), triagem({ funcional: { fraxMaiorSemDmo: 9 } }));
     expect(r.frax.status).toBe("PROXIMO");
