@@ -31,15 +31,16 @@ model User {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  auditLogs       AuditLog[]
-  assessments     Assessment[]
-  interventions   Intervention[]
-  planosCriados   CarePlan[]       @relation("PlanosCriados")
-  agenda          Appointment[]    @relation("AgendaResponsavel")
-  prescricoes     Prescription[]   @relation("Prescricoes")
-  administracoes  Administration[] @relation("Administracoes")
-  eventosAdversos AdverseEvent[]   @relation("EventosAdversos")
-  acompanhamentos FollowUp[]       @relation("Acompanhamentos")
+  auditLogs                AuditLog[]
+  assessments              Assessment[]
+  interventions            Intervention[]
+  planosCriados            CarePlan[]       @relation("PlanosCriados")
+  agenda                   Appointment[]    @relation("AgendaResponsavel")
+  prescricoes              Prescription[]   @relation("Prescricoes")
+  administracoes           Administration[] @relation("Administracoes")
+  eventosAdversos          AdverseEvent[]   @relation("EventosAdversos")
+  acompanhamentos          FollowUp[]       @relation("Acompanhamentos")
+  planosPreventivosCriados PreventivePlan[] @relation("PreventivosCriados")
 }
 
 /// Rastreabilidade: quem alterou, quando e por quê (seção 13) + logs de acesso (LGPD)
@@ -117,11 +118,12 @@ model Patient {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  fraturas     PreviousFracture[]
-  assessments  Assessment[]
-  examOrders   ExamOrder[]
-  carePlans    CarePlan[]
-  appointments Appointment[]
+  fraturas          PreviousFracture[]
+  assessments       Assessment[]
+  examOrders        ExamOrder[]
+  carePlans         CarePlan[]
+  appointments      Appointment[]
+  planosPreventivos PreventivePlan[]
 }
 
 enum MecanismoFratura {
@@ -220,25 +222,28 @@ enum MomentoJornada {
   M6
   M9
   M12
+  PREVENTIVO
 }
 
 model ExamOrder {
-  id                   String         @id @default(cuid())
+  id                   String          @id @default(cuid())
   patientId            String
-  patient              Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient              Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
   assessmentId         String?
-  assessment           Assessment?    @relation(fields: [assessmentId], references: [id])
+  assessment           Assessment?     @relation(fields: [assessmentId], references: [id])
   carePlanId           String?
-  carePlan             CarePlan?      @relation(fields: [carePlanId], references: [id])
+  carePlan             CarePlan?       @relation(fields: [carePlanId], references: [id])
+  preventivePlanId     String?
+  preventivePlan       PreventivePlan? @relation(fields: [preventivePlanId], references: [id])
   tipo                 TipoExame
   codigo               String // chave do catálogo
   nome                 String
   justificativaClinica String
-  dataSolicitacao      DateTime       @default(now())
+  dataSolicitacao      DateTime        @default(now())
   dataPrevista         DateTime?
   dataResultado        DateTime?
   resultado            Json?
-  status               StatusExame    @default(PENDENTE)
+  status               StatusExame     @default(PENDENTE)
   momento              MomentoJornada
 
   @@index([patientId, momento])
@@ -283,6 +288,33 @@ model CarePlan {
   prescriptions Prescription[]
   followUps     FollowUp[]
   examOrders    ExamOrder[]
+  preventivos   PreventivePlan[]
+}
+
+/// Plano preventivo contínuo após o ciclo (seção 9)
+model PreventivePlan {
+  id                      String    @id @default(cuid())
+  patientId               String
+  patient                 Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  /// Ciclo terapêutico que originou o plano preventivo
+  planoOrigemId           String?
+  planoOrigem             CarePlan? @relation(fields: [planoOrigemId], references: [id])
+  criadoPorId             String?
+  criadoPor               User?     @relation("PreventivosCriados", fields: [criadoPorId], references: [id])
+  dataInicio              DateTime
+  riscoReferencia         RiskLevel
+  intervaloConsultaMeses  Int
+  intervaloDxaMeses       Int
+  intervaloLabMeses       Int
+  intervaloFuncionalMeses Int
+  orientacoes             String
+  justificativa           Json
+  ativo                   Boolean   @default(true)
+  motivoEncerramento      String?
+  criadoEm                DateTime  @default(now())
+
+  appointments Appointment[]
+  examOrders   ExamOrder[]
 }
 
 enum CategoriaIntervencao {
@@ -323,20 +355,23 @@ enum StatusAgenda {
 
 /// Agenda compartilhada de reavaliações entre profissionais (seção 6)
 model Appointment {
-  id            String       @id @default(cuid())
-  carePlanId    String
-  carePlan      CarePlan     @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
-  patientId     String
-  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  frente        Role
-  responsavelId String?
-  responsavel   User?        @relation("AgendaResponsavel", fields: [responsavelId], references: [id])
-  descricao     String
-  diaDoPlano    Int
-  dataPrevista  DateTime
-  status        StatusAgenda @default(AGENDADO)
-  realizadoEm   DateTime?
-  observacoes   String?
+  id               String          @id @default(cuid())
+  /// Agenda do ciclo terapêutico OU do plano preventivo contínuo
+  carePlanId       String?
+  carePlan         CarePlan?       @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  preventivePlanId String?
+  preventivePlan   PreventivePlan? @relation(fields: [preventivePlanId], references: [id], onDelete: Cascade)
+  patientId        String
+  patient          Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  frente           Role
+  responsavelId    String?
+  responsavel      User?           @relation("AgendaResponsavel", fields: [responsavelId], references: [id])
+  descricao        String
+  diaDoPlano       Int
+  dataPrevista     DateTime
+  status           StatusAgenda    @default(AGENDADO)
+  realizadoEm      DateTime?
+  observacoes      String?
 
   @@index([dataPrevista])
   @@index([patientId])

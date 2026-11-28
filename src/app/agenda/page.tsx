@@ -22,11 +22,11 @@ export default async function AgendaPage({ searchParams }: { searchParams: { fre
 
   const [itens, atrasados, profissionais] = await Promise.all([
     prisma.appointment.findMany({
-      where: { dataPrevista: { gte: inicio, lt: fim }, ...(frente ? { frente: frente as Role } : {}), carePlan: { status: "ATIVO" } },
+      where: { dataPrevista: { gte: inicio, lt: fim }, ...(frente ? { frente: frente as Role } : {}), OR: [{ carePlan: { status: "ATIVO" } }, { preventivePlan: { ativo: true } }] },
       include: { patient: { select: { id: true, nome: true } }, responsavel: { select: { nome: true } } },
       orderBy: [{ dataPrevista: "asc" }, { frente: "asc" }],
     }),
-    prisma.appointment.count({ where: { status: "AGENDADO", dataPrevista: { lt: new Date(hoje.toDateString()) }, ...(frente ? { frente: frente as Role } : {}), carePlan: { status: "ATIVO" } } }),
+    prisma.appointment.count({ where: { status: "AGENDADO", dataPrevista: { lt: new Date(hoje.toDateString()) }, ...(frente ? { frente: frente as Role } : {}), OR: [{ carePlan: { status: "ATIVO" } }, { preventivePlan: { ativo: true } }] } }),
     prisma.user.findMany({ where: { ativo: true, role: { in: FRENTES } }, select: { id: true, nome: true, role: true } }),
   ]);
   const q = (f?: string, m?: string) => `/agenda?${new URLSearchParams({ ...(f ? { frente: f } : {}), mes: m ?? `${ano}-${String(mes).padStart(2, "0")}` })}`;

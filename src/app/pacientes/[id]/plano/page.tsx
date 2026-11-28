@@ -64,6 +64,7 @@ export default async function PlanoPage({ params, searchParams }: { params: { id
         <div className="flex flex-col items-end gap-2">
           <span className={`badge ${COR_STATUS[plano.status]}`}>{ROTULO_STATUS[plano.status]}</span>
           {podeGerenciar && <StatusPlanoControle planoId={plano.id} status={plano.status} />}
+          {plano.status === "ATIVO" && <Link className="btn-secondary" href={`/pacientes/${p.id}/renovacao`}>Renovação e continuidade</Link>}
           {podeGerenciar && !temAtivo && <Link className="btn-primary" href={`/pacientes/${p.id}/plano/novo`}>Novo plano</Link>}
         </div>
       </div>
@@ -75,7 +76,7 @@ export default async function PlanoPage({ params, searchParams }: { params: { id
         <div className="card flex flex-wrap items-center gap-6">
           <div><p className="muted">Mês do plano</p><p className="text-2xl font-semibold">{mes === 0 ? "Não iniciado" : mes > plano.duracaoMeses ? "Encerrado" : `${mes} de ${plano.duracaoMeses}`}</p></div>
           <div><p className="muted">Fase atual</p><p className="text-lg font-semibold">{atual ? `Fase ${atual.numero} · ${atual.nome}` : "—"}</p></div>
-          {mes > plano.duracaoMeses && <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-900">O período do plano terminou: avalie os critérios e decida entre concluir ou renovar.</p>}
+          {mes > plano.duracaoMeses && <Link href={`/pacientes/${p.id}/renovacao`} className="rounded-md bg-amber-50 p-2 text-sm text-amber-900 hover:underline">O período do plano terminou: avalie os critérios e decida entre renovar, plano preventivo ou alta →</Link>}
           {vencidos > 0 && <Link href={`/pacientes/${p.id}/exames`} className="badge bg-red-100 text-red-800">{vencidos} exame(s) vencido(s)</Link>}
         </div>
       )}
