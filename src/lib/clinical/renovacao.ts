@@ -60,7 +60,7 @@ export interface AbordagemRenovacao {
 /**
  * Seção 9: "reavaliar abordagem a cada renovação (A → B → C conforme evolução)".
  * Evolução desfavorável (nova fratura, ou menos da metade dos critérios avaliados
- * atingidos) sobe um nível. A abordagem fica dentro das permitidas pelo risco atual
+ * atingidos) sobe um nível (regra VALIDADO_CLINICO). A abordagem fica dentro das permitidas pelo risco atual
  * (etapa 5 da triagem). Não há descida automática: a especificação só prevê escalonamento.
  */
 export function abordagemRenovacao(e: { atual: Abordagem; riscoAtual: RiskLevel | null; criterios: Criterio[]; novaFratura: boolean }): AbordagemRenovacao {
@@ -113,20 +113,20 @@ export interface ParametrosPreventivo {
  * - consultas semestrais ou anuais conforme risco
  * - DXA a cada 1–2 anos (2–3 anos em baixo risco)
  * - laboratório anual; reavaliação funcional anual; exercício permanente
- * Escolha dentro das faixas (A_VALIDAR): baixo → consulta anual e DXA a cada 24 meses;
- * moderado → consulta semestral e DXA a cada 24 meses; alto/muito alto → consulta
- * semestral e DXA a cada 12 meses. Editáveis pelo médico.
+ * VALIDADO_CLINICO (Dr. Ian, 28/11/2026), dentro das faixas da especificação:
+ * baixo e moderado → consulta anual e DXA a cada 24 meses;
+ * alto e muito alto → consulta semestral e DXA a cada 12 meses. Editáveis pelo médico.
  */
 export function parametrosPreventivo(risco: RiskLevel): ParametrosPreventivo {
   const baixo = risco === "BAIXO";
   const alto = risco === "ALTO" || risco === "MUITO_ALTO";
   return {
-    intervaloConsultaMeses: baixo ? 12 : 6,
+    intervaloConsultaMeses: alto ? 6 : 12,
     intervaloDxaMeses: alto ? 12 : 24,
     intervaloLabMeses: 12,
     intervaloFuncionalMeses: 12,
     justificativa: [
-      baixo ? "Risco baixo: consultas anuais" : "Risco moderado ou maior: consultas semestrais",
+      alto ? "Risco alto ou muito alto: consultas semestrais" : "Risco baixo ou moderado: consultas anuais",
       baixo ? "Risco baixo: DXA a cada 2–3 anos (sugerido 24 meses)" : alto ? "Risco alto: DXA a cada 1–2 anos (sugerido 12 meses)" : "Risco moderado: DXA a cada 1–2 anos (sugerido 24 meses)",
       "Laboratório de controle anual",
       "Reavaliação funcional anual",
@@ -221,7 +221,7 @@ export function valoresDoCiclo(series: Serie[], inicio: Date, fim: Date): ValorC
 
 // ───────────────────────── Status da jornada ─────────────────────────
 
-/** Janela antes do fim previsto em que o ciclo entra em "em renovação" (A_VALIDAR). */
+/** Janela antes do fim previsto em que o ciclo entra em "em renovação" (VALIDADO_CLINICO: 30 dias). */
 export const DIAS_JANELA_RENOVACAO = 30;
 
 export type StatusJornada = "TRIAGEM" | "ATIVO" | "EM_RENOVACAO" | "PREVENTIVO" | "ALTA";

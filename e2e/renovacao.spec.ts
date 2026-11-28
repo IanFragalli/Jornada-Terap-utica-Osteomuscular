@@ -57,16 +57,16 @@ test("renovação: ciclo em renovação, novo ciclo vinculado, plano preventivo 
   await expect(comparativo.getByRole("columnheader", { name: "Ciclo 2 · Abordagem B" })).toBeVisible();
   await expect(comparativo.getByText(/Renovado/)).toBeVisible();
 
-  // Plano preventivo contínuo (risco moderado: consultas semestrais, DXA a cada 24 meses)
+  // Plano preventivo contínuo (risco moderado: consultas anuais, DXA a cada 24 meses)
   await page.getByRole("radio", { name: /Plano preventivo contínuo/ }).check();
-  await expect(page.getByLabel("Consultas", { exact: true })).toHaveValue("6");
+  await expect(page.getByLabel("Consultas", { exact: true })).toHaveValue("12");
   await expect(page.getByLabel("DXA a cada", { exact: true })).toHaveValue("24");
   await page.getByRole("button", { name: "Encerrar ciclo e iniciar plano preventivo" }).click();
   await expect(page.getByText("Informe o motivo da decisão")).toBeVisible();
   await page.getByLabel("Motivo da decisão").fill("Paciente estável, manter prevenção contínua.");
   await page.getByRole("button", { name: "Encerrar ciclo e iniciar plano preventivo" }).click();
   await expect(page.getByRole("heading", { name: "Plano preventivo contínuo em curso" })).toBeVisible();
-  await expect(page.getByText(/Consultas a cada 6 meses · DXA a cada 24 meses/)).toBeVisible();
+  await expect(page.getByText(/Consultas a cada 12 meses · DXA a cada 24 meses/)).toBeVisible();
 
   // Exames do plano preventivo e status
   await page.goto(`/pacientes/${id}/exames`);

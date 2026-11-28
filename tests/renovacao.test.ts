@@ -56,7 +56,7 @@ describe("abordagem do novo ciclo (A → B → C conforme evolução)", () => {
 describe("plano preventivo contínuo", () => {
   it("intervalos dentro das faixas da especificação por risco", () => {
     expect(parametrosPreventivo("BAIXO")).toMatchObject({ intervaloConsultaMeses: 12, intervaloDxaMeses: 24, intervaloLabMeses: 12, intervaloFuncionalMeses: 12 });
-    expect(parametrosPreventivo("MODERADO")).toMatchObject({ intervaloConsultaMeses: 6, intervaloDxaMeses: 24 });
+    expect(parametrosPreventivo("MODERADO")).toMatchObject({ intervaloConsultaMeses: 12, intervaloDxaMeses: 24 });
     expect(parametrosPreventivo("ALTO")).toMatchObject({ intervaloConsultaMeses: 6, intervaloDxaMeses: 12 });
   });
 
