@@ -17,7 +17,8 @@ multidisciplinar, terapias e acompanhamento em ciclos de 3 a 12 meses.
 | 4 | Plano terapêutico com as três abordagens e fases | ✅ |
 | 5 | Módulo multidisciplinar com metas e agenda | ✅ |
 | 6 | Prescrições com validações de segurança, termo de consentimento e registro de aplicações | ✅ |
-| 7–10 | Acompanhamento, renovação, relatórios PDF, testes e revisão de segurança | ⏳ |
+| 7 | Acompanhamento com retornos, gráficos de evolução, critérios da abordagem e alertas | ✅ |
+| 8–10 | Renovação, relatórios PDF, testes e revisão de segurança | ⏳ |
 
 ## Stack
 
