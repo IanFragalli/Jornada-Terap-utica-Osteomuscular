@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jornada Terapêutica em Saúde Óssea e Muscular
 
-## Getting Started
+Protocolo clínico navegável para **osteoporose, osteopenia e sarcopenia**: triagem, exames, plano
+multidisciplinar, terapias e acompanhamento em ciclos de 3 a 12 meses.
 
-First, run the development server:
+> Ferramenta de apoio à decisão e organização. **Não substitui o julgamento clínico nem prescreve
+> automaticamente.** Toda sugestão aparece como "Sugestão do sistema", com justificativa, e pode ser
+> alterada pelo profissional (alterações exigem justificativa e ficam na auditoria).
+
+## Status (ordem de implementação da especificação)
+
+| # | Etapa | Status |
+|---|-------|--------|
+| 1 | Setup, autenticação e modelo de dados | ✅ |
+| 2 | Cadastro de paciente e wizard de triagem com classificação de risco | ✅ |
+| 3 | Módulo de exames por momento da jornada | 🟡 catálogo pronto; baseline gerado pela triagem |
+| 4–10 | Plano, multidisciplinar, prescrições, acompanhamento, renovação, PDF, testes | ⏳ |
+
+## Stack
+
+Next.js 14 (App Router) · TypeScript · Tailwind · PostgreSQL + Prisma · NextAuth (credenciais, perfis) ·
+Zod (schemas compartilhados front/back) · Vitest · Playwright.
+
+## Rodando localmente
 
 ```bash
+cp .env.example .env          # ajuste DATABASE_URL e NEXTAUTH_SECRET
+npm install
+npx prisma migrate dev        # cria as tabelas
+npm run db:seed               # usuários de demonstração (senha: jornada123)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Usuários de demonstração: `medico@`, `nutri@`, `fisio@`, `edfisico@`, `admin@` + `jornada.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Testes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test                      # Vitest: motor de triagem e geração de exames
+npx playwright test           # E2E (requer banco com seed e app rodando ou build)
+```
 
-## Learn More
+## Onde estão as regras clínicas
 
-To learn more about Next.js, take a look at the following resources:
+- `src/lib/clinical/parametros.ts`: todos os limiares. Valores marcados **A_DEFINIR** não têm número na
+  especificação e usam padrão provisório a validar pelo médico responsável.
+- `src/lib/triage/engine.ts`: motor da triagem (função pura; roda no navegador para pré-visualização e de
+  novo no servidor na gravação).
+- `src/lib/clinical/exames.ts`: catálogo de exames por momento (baseline, 3, 6, 9, 12 meses).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## LGPD e rastreabilidade
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Consentimento explícito obrigatório no cadastro (registrado com data).
+- `AuditLog`: login, criação, visualização de prontuário e divergências da sugestão (quem, quando, por quê).
+- Criptografia em trânsito (HTTPS na Vercel) e em repouso (Neon/Supabase). Criptografia por campo fica
+  para a revisão de segurança (etapa 10).

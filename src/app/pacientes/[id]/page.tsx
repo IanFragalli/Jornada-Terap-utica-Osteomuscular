@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { exigirPermissao } from "@/lib/auth/session";
+import { pode } from "@/lib/auth/roles";
+import { registrarAuditoria } from "@/lib/audit";
+import { RiscoBadge, SugestaoTag } from "@/components/badges";
+import { calcularIdade, ROTULO_ABORDAGEM, type ResultadoTriagem } from "@/lib/triage/engine";
+
+const STATUS_EXAME = { PENDENTE: "Pendente", COLETADO: "Coletado", LAUDADO: "Laudado" } as const;
+
+export default async function PacientePage({ params }: { params: { id: string } }) {
+  const user = await exigirPermissao("verPaciente");
+  const p = await prisma.patient.findUnique({
+    where: { id: params.id },
+    include: {
+      fraturas: { orderBy: { data: "desc" } },
+      assessments: { orderBy: { dataAvaliacao: "desc" }, include: { avaliador: { select: { nome: true } } } },
+      examOrders: { where: { momento: "BASELINE" }, orderBy: [{ tipo: "asc" }, { nome: "asc" }] },
+    },
+  });
+  if (!p) notFound();
+  await registrarAuditoria({ userId: user.id, acao: "VIEW", entidade: "Patient", entidadeId: p.id });
+
+  const a = p.assessments[0];
+  const motor = a?.justificativaMotor as unknown as ResultadoTriagem | undefined;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="h1">{p.nome}</h1>
+          <p className="muted">{calcularIdade(p.dataNascimento, new Date())} anos · {p.sexo === "FEMININO" ? "Feminino" : "Masculino"} · IMC {p.imc}</p>
+        </div>
+        {pode(user.role, "registrarTriagem") && (
+          <Link href={`/pacientes/${p.id}/triagem`} className="btn-primary">{a ? "Nova triagem" : "Iniciar triagem"}</Link>
+        )}
+      </div>
+
+      {!a ? (
+        <div className="card"><p className="muted">Triagem ainda não realizada.</p></div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          <section className="card space-y-3">
+            <h2 className="h2">Última triagem · {a.dataAvaliacao.toLocaleDateString("pt-BR")}</h2>
+            <div className="flex items-center gap-2"><RiscoBadge nivel={a.classificacaoRisco} /><span className="text-sm">{ROTULO_ABORDAGEM[a.abordagemDefinida]}</span></div>
+            <p className="text-xs text-slate-500">Registrada por {a.avaliador.nome}</p>
+            {(a.riscoSugerido !== a.classificacaoRisco || a.abordagemSugerida !== a.abordagemDefinida) && (
+              <div className="rounded-md bg-sky-50 p-3 text-sm">
+                <p><SugestaoTag /> risco {a.riscoSugerido.toLowerCase().replace("_", " ")}, abordagem {a.abordagemSugerida}</p>
+                <p className="mt-1">Decisão do profissional: {a.justificativaDecisao}</p>
+              </div>
+            )}
+            {motor && (
+              <div className="text-sm">
+                <p className="font-medium">Critérios:</p>
+                <ul className="list-inside list-disc">{motor.risco.criterios.map((c) => <li key={c}>{c}</li>)}</ul>
+              </div>
+            )}
+          </section>
+          <section className="card space-y-2">
+            <h2 className="h2">Avaliação funcional</h2>
+            <table className="w-full text-sm"><tbody>
+              {motor?.achadosFisicos.map((x) => (
+                <tr key={x.codigo} className="border-b last:border-0">
+                  <td className="py-1.5">{x.teste}</td><td className="py-1.5 text-right">{x.valor ?? "—"}</td>
+                  <td className={`py-1.5 pl-3 ${x.alterado ? "text-red-700" : "text-slate-500"}`}>{x.interpretacao}</td>
+                </tr>
+              ))}
+              <tr><td className="py-1.5">SARC-F</td><td className="py-1.5 text-right">{a.sarcF}</td><td className="py-1.5 pl-3 text-slate-500">{motor?.sarcF.positivo ? "Rastreio positivo" : "Negativo"}</td></tr>
+            </tbody></table>
+          </section>
+        </div>
+      )}
+
+      <section className="card space-y-3">
+        <h2 className="h2">Exames baseline</h2>
+        {p.examOrders.length === 0 ? <p className="muted">Nenhum exame solicitado.</p> : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-slate-500"><tr><th className="py-2">Exame</th><th>Justificativa clínica</th><th>Status</th></tr></thead>
+            <tbody>
+              {p.examOrders.map((e) => (
+                <tr key={e.id} className="border-t"><td className="py-2 pr-3">{e.nome}</td><td className="pr-3 text-slate-600">{e.justificativaClinica}</td><td>{STATUS_EXAME[e.status]}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="card space-y-2">
+        <h2 className="h2">Histórico</h2>
+        <div className="grid gap-4 text-sm md:grid-cols-2">
+          <div><p className="font-medium">Comorbidades</p><p className="text-slate-600">{p.comorbidades.join(", ") || "—"}</p></div>
+          <div><p className="font-medium">Medicamentos</p><p className="text-slate-600">{p.medicamentosEmUso.join(", ") || "—"}</p></div>
+          <div><p className="font-medium">Fraturas prévias</p>
+            {p.fraturas.length === 0 ? <p className="text-slate-600">—</p> : <ul className="text-slate-600">{p.fraturas.map((f) => <li key={f.id}>{f.local} · {f.data.toLocaleDateString("pt-BR")} · {f.mecanismo === "FRAGILIDADE" ? "fragilidade" : f.mecanismo === "TRAUMA_ALTA_ENERGIA" ? "alta energia" : "desconhecido"}</li>)}</ul>}
+          </div>
+          <div><p className="font-medium">Corticosteroide</p><p className="text-slate-600">{p.corticoideUso ? `${p.corticoideDoseMgDia ?? "?"} mg/dia por ${p.corticoideMeses ?? "?"} meses` : "Não"}</p></div>
+        </div>
+      </section>
+    </div>
+  );
+}
