@@ -42,8 +42,8 @@ npx playwright test           # E2E (requer banco com seed e app rodando ou buil
 
 ## Onde estão as regras clínicas
 
-- `src/lib/clinical/parametros.ts`: todos os limiares. Valores marcados **A_DEFINIR** não têm número na
-  especificação e usam padrão provisório a validar pelo médico responsável.
+- `src/lib/clinical/parametros.ts`: todos os limiares. Valores marcados **VALIDADO_CLINICO** não têm número na
+  especificação e foram definidos pelo médico responsável.
 - `src/lib/triage/engine.ts`: motor da triagem (função pura; roda no navegador para pré-visualização e de
   novo no servidor na gravação).
 - `src/lib/clinical/exames.ts`: catálogo de exames por momento (baseline, 3, 6, 9, 12 meses).
