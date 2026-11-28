@@ -241,6 +241,8 @@ export function avaliarTriagem(paciente: PacienteTriagem, t: TriagemInput): Resu
   if (fraturasFrag.length > 0) alto.push("Fratura por fragilidade prévia");
   if (tScore != null && tScore <= P.tScoreOsteoporose) alto.push(`T-score ${fmt(tScore)} (≤ ${fmt(P.tScoreOsteoporose)})`);
   if (frax.status === "ACIMA") alto.push(`FRAX acima do limiar (${frax.detalhe})`);
+  if (fatoresMaiores.length >= P.fatoresMaioresAlto)
+    alto.push(`${fatoresMaiores.length} fatores maiores (≥ ${P.fatoresMaioresAlto}): ${fatoresMaiores.map((f) => f.descricao).join("; ")}`);
 
   let nivel: RiskLevel;
   let criterios: string[];
@@ -257,10 +259,6 @@ export function avaliarTriagem(paciente: PacienteTriagem, t: TriagemInput): Resu
       ...(frax.status === "PROXIMO" ? [`FRAX próximo ao limiar (${frax.detalhe})`] : []),
       "Sem fratura prévia por fragilidade",
     ];
-    if (fatoresMaiores.length > 2)
-      alertas.push(
-        `${fatoresMaiores.length} fatores maiores: a especificação define moderado como 1–2 fatores; avaliar se o caso deve ser reclassificado como alto.`,
-      );
   } else if (!funcaoPreservada) {
     nivel = "MODERADO";
     criterios = [

@@ -43,6 +43,12 @@ describe("seção 11: antirreabsortiva", () => {
     expect(codigos(avaliarSegurancaExames({ via: "OUTRA", classe: "ANTIRREABSORTIVA", exames: ex, hoje: HOJE }))).toEqual([]);
   });
 
+  it("resultado de controle vale por 90 dias: 90 libera, 91 bloqueia", () => {
+    const ex = (data: string) => [lab("CALCIO", { calcioTotal: 9.2 }, data), lab("VIT_D_25", { vitD25: 32 }), lab("CREATININA_TFG", { tfge: 75 })];
+    expect(codigos(avaliarSegurancaExames({ via: "OUTRA", classe: "ANTIRREABSORTIVA", exames: ex("2026-08-30"), hoje: HOJE }))).toEqual([]);
+    expect(codigos(avaliarSegurancaExames({ via: "OUTRA", classe: "ANTIRREABSORTIVA", exames: ex("2026-08-29"), hoje: HOJE }))).toEqual(["RESULTADO_ANTIGO"]);
+  });
+
   it("sem resultado laudado não dá para verificar: bloqueia", () => {
     const ex = [lab("CALCIO", { calcioTotal: 9 }), { ...lab("VIT_D_25", {}), status: "PENDENTE" as const, dataResultado: null }];
     const r = codigos(avaliarSegurancaExames({ via: "OUTRA", classe: "ANTIRREABSORTIVA", exames: ex, hoje: HOJE }));
