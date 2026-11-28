@@ -45,7 +45,7 @@ Todas são reavaliadas no servidor com dados lidos do banco (o navegador só mos
 ## 4. Decisões pendentes
 
 - ~~Administrador vendo o prontuário~~: decidido e implementado (item 8 acima).
-- Itens da etapa 9: lista de sinais de alerta da versão do paciente e janela de 120 dias de exames.
+- ~~Itens da etapa 9~~: sinais de alerta da versão do paciente e janela de 120 dias validados em 28/11/2026 (VALIDADO_CLINICO).
 
 ## 5. Fora do escopo do código, recomendado antes de produção
 
