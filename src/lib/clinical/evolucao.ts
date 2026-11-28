@@ -6,8 +6,8 @@
  * relação ao baseline e avalia os critérios de evolução da abordagem (seção 8).
  *
  * Limiares: só os da especificação (PARAMETROS e LIMIARES de segurança).
- * A especificação não define variação mínima significativa (ex.: LSC da DMO);
- * por isso a tendência é apenas a direção da mudança, sem teste de significância.
+ * DMO: mudança só é considerada quando ultrapassa o LSC (ISCD). Demais
+ * indicadores: a tendência é a direção da mudança (a especificação não define limiar).
  * O sistema apenas SUGERE: cada critério traz a justificativa e é revisado pelo médico.
  */
 import { PARAMETROS as P } from "@/lib/clinical/parametros";
@@ -57,6 +57,15 @@ export const ROTULO_GRUPO: Record<Grupo, string> = {
   FUNCAO: "Desempenho funcional",
   ADESAO: "Adesão",
 };
+
+/**
+ * VALIDADO_CLINICO: variação mínima significativa (LSC, 95% de confiança) da DMO.
+ * A especificação não define. Usados os limites máximos aceitáveis da ISCD
+ * (International Society for Clinical Densitometry): LSC = 2,77 × erro de precisão,
+ * com precisão mínima aceitável de 1,9% na coluna lombar e 1,8% no fêmur total.
+ * Quando o serviço tiver o LSC próprio do densitômetro, ele deve substituir estes valores.
+ */
+export const LSC_DMO_PERCENT: Record<string, number> = { dmoColuna: 5.3, dmoFemurTotal: 5.0 };
 
 /** Meta de adesão dos critérios de evolução das abordagens B e C (ESPECIFICACAO: ≥ 80%). */
 export const ADESAO_MINIMA = 80;
@@ -175,7 +184,8 @@ export function montarSeries(e: { sexo: "MASCULINO" | "FEMININO"; triagem: Triag
     if (baseline && atual && unicos.length >= 2) {
       variacao = arred(atual.valor - baseline.valor);
       variacaoPct = baseline.valor !== 0 ? arred(((atual.valor - baseline.valor) / Math.abs(baseline.valor)) * 100, 1) : null;
-      if (variacao === 0) tendencia = "SEM_MUDANCA";
+      const lsc = LSC_DMO_PERCENT[ind.chave];
+      if (variacao === 0 || (lsc != null && variacaoPct != null && Math.abs(variacaoPct) < lsc)) tendencia = "SEM_MUDANCA";
       else tendencia = (variacao > 0) === (ind.melhor === "MAIOR") ? "MELHORA" : "PIORA";
     }
     return { indicador: ind, pontos: unicos, referencia: ref, baseline, atual, variacao, variacaoPct, tendencia, atualAlterado: !!atual && alterado(atual.valor, ref) };
@@ -247,14 +257,16 @@ export function avaliarCriterios(e: EntradaCriterios): Criterio[] {
   const dmo = (codigo: "DMO_ESTAVEL" | "DMO_MANTIDA_GANHO", texto: string): Criterio => {
     const ds = ["dmoColuna", "dmoFemurTotal"].map(s).filter((x) => x.tendencia !== "SEM_DADOS");
     if (!ds.length) return { codigo, texto, status: "SEM_DADOS", justificativa: "Precisa de duas densitometrias com DMO registrada" };
-    const det = ds.map((x) => `${x.indicador.rotulo} ${sinal(x.variacao!)} g/cm²`).join("; ");
-    const ok = ds.every((x) => x.variacao! >= 0);
-    return {
-      codigo,
-      texto,
-      status: ok ? "ATINGIDO" : "NAO_ATINGIDO",
-      justificativa: ok ? det : `${det}. Comparar com a variação mínima significativa do densitômetro antes de concluir perda`,
-    };
+    const det = ds
+      .map((x) => {
+        const lsc = LSC_DMO_PERCENT[x.indicador.chave];
+        const pct = x.variacaoPct != null ? ` (${sinal(x.variacaoPct)}%)` : "";
+        const leitura = x.tendencia === "PIORA" ? "perda significativa" : x.tendencia === "MELHORA" ? "ganho significativo" : "estável";
+        return `${x.indicador.rotulo} ${sinal(x.variacao!)} g/cm²${pct}: ${leitura} (LSC ${fmt(lsc)}%)`;
+      })
+      .join("; ");
+    const perda = ds.some((x) => x.tendencia === "PIORA");
+    return { codigo, texto, status: perda ? "NAO_ATINGIDO" : "ATINGIDO", justificativa: det };
   };
 
   const funcional = (): Criterio => {
@@ -288,11 +300,11 @@ export function avaliarCriterios(e: EntradaCriterios): Criterio[] {
   };
 
   const adesao = (): Criterio => {
-    const v = e.retornos.map((r) => r.adesaoPercent).filter((x): x is number => x != null);
+    const v = [...e.retornos].sort((a, b) => a.data.getTime() - b.data.getTime()).map((r) => r.adesaoPercent).filter((x): x is number => x != null);
     const texto = `Adesão ≥ ${ADESAO_MINIMA}%`;
     if (!v.length) return { codigo: "ADESAO", texto, status: "SEM_DADOS", justificativa: "Nenhum retorno com adesão registrada" };
-    const media = Math.round(v.reduce((a, b) => a + b, 0) / v.length);
-    return { codigo: "ADESAO", texto, status: media >= ADESAO_MINIMA ? "ATINGIDO" : "NAO_ATINGIDO", justificativa: `Média de ${media}% em ${v.length} retorno(s); último ${v[v.length - 1]}%` };
+    const ultima = v[v.length - 1];
+    return { codigo: "ADESAO", texto, status: ultima >= ADESAO_MINIMA ? "ATINGIDO" : "NAO_ATINGIDO", justificativa: `Último retorno: ${ultima}%${v.length > 1 ? ` (anteriores: ${v.slice(0, -1).join("%, ")}%)` : ""}` };
   };
 
   const conformeTerapia = (): Criterio => {

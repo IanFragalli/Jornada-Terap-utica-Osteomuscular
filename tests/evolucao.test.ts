@@ -60,10 +60,11 @@ describe("critérios de evolução por abordagem (seção 8)", () => {
     expect(c.map((x) => [x.codigo, x.status])).toEqual([
       ["MASSA_MUSCULAR_MANTIDA", "ATINGIDO"],
       ["MELHORA_FUNCIONAL", "ATINGIDO"],
-      ["DMO_ESTAVEL", "NAO_ATINGIDO"],
+      ["DMO_ESTAVEL", "ATINGIDO"],
       ["SEM_QUEDAS", "ATINGIDO"],
     ]);
-    expect(c[2].justificativa).toMatch(/variação mínima significativa/);
+    expect(c[2].justificativa).toMatch(/estável \(LSC 5,3%\)/); // -1,2% < LSC
+
   });
 
   it("B: CTX deve cair com antirreabsortiva; adesão média ≥ 80%; nova fratura reprova", () => {
@@ -72,7 +73,7 @@ describe("critérios de evolução por abordagem (seção 8)", () => {
     const c = avaliarCriterios({ ...base, abordagem: "B", series, retornos, classesTerapia: ["ANTIRREABSORTIVA"] });
     const st = Object.fromEntries(c.map((x) => [x.codigo, x.status]));
     expect(st.MARCADORES_CONFORME_TERAPIA).toBe("ATINGIDO");
-    expect(st.ADESAO).toBe("NAO_ATINGIDO"); // média 78%
+    expect(st.ADESAO).toBe("ATINGIDO"); // último retorno 85%
     expect(st.SEM_NOVA_FRATURA).toBe("NAO_ATINGIDO");
     expect(st.MASSA_MUSCULAR_GANHO).toBe("SEM_DADOS");
   });
@@ -93,6 +94,23 @@ describe("critérios de evolução por abordagem (seção 8)", () => {
     expect(st.CONTROLE_MARCADORES).toBe("NAO_ATINGIDO");
     expect(st.SEM_EA_GRAVE).toBe("NAO_ATINGIDO");
     expect(st.SEM_NOVA_FRATURA).toBe("ATINGIDO");
+  });
+});
+
+describe("DMO com variação mínima significativa (ISCD)", () => {
+  const dxa = (a: number, b: number, chave = "dmoColuna") => montarSeries({ sexo: "FEMININO", triagem: null, retornos: [], exames: [exame("DXA_COLUNA_FEMUR", "2026-01-12", { [chave]: a }), exame("DXA_COLUNA_FEMUR", "2027-01-12", { [chave]: b })] });
+  const st = (series: ReturnType<typeof montarSeries>) => avaliarCriterios({ classesTerapia: [], eventosGravesPrescricoes: 0, abordagem: "A", series, retornos: [] }).find((c) => c.codigo === "DMO_ESTAVEL")!;
+
+  it("coluna: perda de 5% fica dentro do LSC de 5,3%; perda de 6% é significativa", () => {
+    expect(serie(dxa(1.0, 0.95), "dmoColuna").tendencia).toBe("SEM_MUDANCA");
+    expect(st(dxa(1.0, 0.95)).status).toBe("ATINGIDO");
+    expect(serie(dxa(1.0, 0.94), "dmoColuna").tendencia).toBe("PIORA");
+    expect(st(dxa(1.0, 0.94)).status).toBe("NAO_ATINGIDO");
+  });
+
+  it("fêmur total usa LSC de 5,0%; ganho acima do LSC é significativo", () => {
+    expect(serie(dxa(0.8, 0.84, "dmoFemurTotal"), "dmoFemurTotal").tendencia).toBe("MELHORA"); // +5%
+    expect(serie(dxa(0.8, 0.83, "dmoFemurTotal"), "dmoFemurTotal").tendencia).toBe("SEM_MUDANCA"); // +3,75%
   });
 });
 
