@@ -14,7 +14,8 @@ multidisciplinar, terapias e acompanhamento em ciclos de 3 a 12 meses.
 | 1 | Setup, autenticação e modelo de dados | ✅ |
 | 2 | Cadastro de paciente e wizard de triagem com classificação de risco | ✅ |
 | 3 | Módulo de exames por momento da jornada | ✅ |
-| 4–10 | Plano, multidisciplinar, prescrições, acompanhamento, renovação, PDF, testes | ⏳ |
+| 4 | Plano terapêutico com as três abordagens e fases | ✅ |
+| 5–10 | Multidisciplinar, prescrições, acompanhamento, renovação, PDF, testes | ⏳ |
 
 ## Stack
 

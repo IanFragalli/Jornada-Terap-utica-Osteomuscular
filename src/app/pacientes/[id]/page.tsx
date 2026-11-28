@@ -17,6 +17,7 @@ export default async function PacientePage({ params }: { params: { id: string } 
       fraturas: { orderBy: { data: "desc" } },
       assessments: { orderBy: { dataAvaliacao: "desc" }, include: { avaliador: { select: { nome: true } } } },
       examOrders: { where: { momento: "BASELINE" }, orderBy: [{ tipo: "asc" }, { nome: "asc" }] },
+      carePlans: { where: { status: "ATIVO" }, take: 1 },
     },
   });
   if (!p) notFound();
@@ -32,9 +33,17 @@ export default async function PacientePage({ params }: { params: { id: string } 
           <h1 className="h1">{p.nome}</h1>
           <p className="muted">{calcularIdade(p.dataNascimento, new Date())} anos · {p.sexo === "FEMININO" ? "Feminino" : "Masculino"} · IMC {p.imc}</p>
         </div>
-        {pode(user.role, "registrarTriagem") && (
-          <Link href={`/pacientes/${p.id}/triagem`} className="btn-primary">{a ? "Nova triagem" : "Iniciar triagem"}</Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {a && (p.carePlans[0] || pode(user.role, "gerenciarPlano")) && (
+            <Link href={p.carePlans[0] ? `/pacientes/${p.id}/plano` : `/pacientes/${p.id}/plano/novo`} className={p.carePlans[0] ? "btn-secondary" : "btn-primary"}>
+              {p.carePlans[0] ? `Plano ativo · Abordagem ${p.carePlans[0].tipoAbordagem}` : "Criar plano terapêutico"}
+            </Link>
+          )}
+          <Link href={`/pacientes/${p.id}/exames`} className="btn-secondary">Exames</Link>
+          {pode(user.role, "registrarTriagem") && (
+            <Link href={`/pacientes/${p.id}/triagem`} className={a ? "btn-secondary" : "btn-primary"}>{a ? "Nova triagem" : "Iniciar triagem"}</Link>
+          )}
+        </div>
       </div>
 
       {!a ? (
