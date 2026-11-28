@@ -7,6 +7,7 @@ import { exigirPermissao } from "@/lib/auth/session";
 import { registrarAuditoria } from "@/lib/audit";
 import { PROTOCOLOS, dataFimPlano, distribuirFases, type CriterioPlano, type FasePlano } from "@/lib/clinical/abordagens";
 import { dataPrevistaMomento, momentosParaDuracao, sugerirExamesMomento } from "@/lib/clinical/jornada-exames";
+import { gerarAgenda } from "@/lib/clinical/multidisciplinar";
 import type { ResultadoTriagem } from "@/lib/triage/engine";
 import type { TriagemInput } from "@/lib/triage/schema";
 import type { ResultadoAcao } from "../../actions";
@@ -103,6 +104,9 @@ export async function criarPlano(patientId: string, raw: unknown): Promise<Resul
         data: { carePlanId: plano.id, ...(m === "BASELINE" ? {} : { dataPrevista: dataPrevistaMomento(d.dataInicio, m) }) },
       });
     }
+    await tx.appointment.createMany({
+      data: gerarAgenda(d.dataInicio, d.duracaoMeses).map((i) => ({ ...i, carePlanId: plano.id, patientId })),
+    });
     await tx.patient.update({ where: { id: patientId }, data: { statusJornada: "ATIVO" } });
     await registrarAuditoria(
       {

@@ -6,7 +6,9 @@ export default async function Dashboard() {
   await exigirSessao();
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-  const [total, semTriagem, porRisco, examesPendentes, vencidos] = await Promise.all([
+  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+  const [total, semTriagem, porRisco, examesPendentes, vencidos, retornosMes] = await Promise.all([
     prisma.patient.count(),
     prisma.patient.count({ where: { assessments: { none: {} } } }),
     prisma.assessment.groupBy({ by: ["classificacaoRisco"], _count: true }),
@@ -17,6 +19,7 @@ export default async function Dashboard() {
       orderBy: { dataPrevista: "asc" },
       take: 50,
     }),
+    prisma.appointment.count({ where: { dataPrevista: { gte: inicioMes, lt: fimMes }, status: "AGENDADO", carePlan: { status: "ATIVO" } } }),
   ]);
   const contagem = Object.fromEntries(porRisco.map((r) => [r.classificacaoRisco, r._count]));
   const cards = [
@@ -24,6 +27,7 @@ export default async function Dashboard() {
     { label: "Triagem pendente", valor: semTriagem },
     { label: "Exames pendentes", valor: examesPendentes },
     { label: "Exames vencidos", valor: vencidos.length },
+    { label: "Retornos do mês", valor: retornosMes },
     { label: "Alto / muito alto risco", valor: (contagem.ALTO ?? 0) + (contagem.MUITO_ALTO ?? 0) },
   ];
   return (
@@ -32,7 +36,7 @@ export default async function Dashboard() {
         <h1 className="h1">Dashboard</h1>
         <Link href="/pacientes/novo" className="btn-primary">+ Novo paciente</Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {cards.map((c) => (
           <div key={c.label} className="card"><p className="muted">{c.label}</p><p className="text-3xl font-semibold">{c.valor}</p></div>
         ))}
@@ -54,7 +58,7 @@ export default async function Dashboard() {
           </table>
         )}
       </section>
-      <p className="muted">Retornos do mês entram com o módulo de acompanhamento.</p>
+      <Link href="/agenda" className="text-sm font-medium text-teal-800 hover:underline">Ver agenda compartilhada →</Link>
     </div>
   );
 }

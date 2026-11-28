@@ -24,3 +24,18 @@ export async function pacienteTriado(page: Page, nome: string): Promise<string> 
   await expect(page.getByRole("heading", { name: nome })).toBeVisible();
   return id;
 }
+
+export async function login(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("jornada123");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+}
+
+/** Cria o plano com a abordagem e duração sugeridas (paciente já triado, na página do paciente). */
+export async function criarPlanoPadrao(page: Page, id: string) {
+  await page.goto(`/pacientes/${id}/plano/novo`);
+  await page.getByRole("button", { name: "Criar plano terapêutico" }).click();
+  await expect(page.getByText("Mês do plano")).toBeVisible();
+}

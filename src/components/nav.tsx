@@ -7,6 +7,7 @@ import { ROTULO_ROLE } from "@/lib/auth/roles";
 const LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/pacientes", label: "Pacientes" },
+  { href: "/agenda", label: "Agenda" },
 ];
 
 export function Nav() {
