@@ -8,12 +8,13 @@ export const MOMENTOS: Momento[] = ["BASELINE", "M3", "M6", "M9", "M12"];
 
 export const MESES_MOMENTO: Record<Momento, number> = { BASELINE: 0, M3: 3, M6: 6, M9: 9, M12: 12 };
 
-export const ROTULO_MOMENTO: Record<Momento, string> = {
+export const ROTULO_MOMENTO: Record<Momento | "PREVENTIVO", string> = {
   BASELINE: "Baseline",
   M3: "3 meses",
   M6: "6 meses",
   M9: "9 meses",
   M12: "12 meses",
+  PREVENTIVO: "Plano preventivo",
 };
 
 /** Momentos de controle que cabem em um plano de N meses (3–12). */

@@ -25,7 +25,7 @@ export default async function ExamesPage({ params }: { params: { id: string } })
   const a = p.assessments[0];
   const hoje = new Date();
   const vencidos = p.examOrders.filter((e) => situacaoPrazo(e, hoje) === "VENCIDO").length;
-  const porMomento = Object.fromEntries(MOMENTOS.map((m) => [m, p.examOrders.filter((e) => e.momento === m).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"))])) as Record<Momento, typeof p.examOrders>;
+  const porMomento = Object.fromEntries([...MOMENTOS, "PREVENTIVO" as const].map((m) => [m, p.examOrders.filter((e) => e.momento === m).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"))])) as Record<Momento | "PREVENTIVO", typeof p.examOrders>;
   const jaSolicitados = Object.fromEntries(MOMENTOS.map((m) => [m, porMomento[m].length]).filter(([, n]) => n)) as Partial<Record<Momento, number>>;
   // Âncora da jornada: início do plano ativo; enquanto não houver plano, a data da triagem.
   const inicio = p.carePlans[0]?.dataInicio ?? a?.dataAvaliacao ?? hoje;
@@ -66,7 +66,7 @@ export default async function ExamesPage({ params }: { params: { id: string } })
           <p className="muted">Realize a triagem antes de solicitar exames.</p>
         ))}
 
-      {MOMENTOS.filter((m) => porMomento[m].length > 0).map((m) => (
+      {[...MOMENTOS, "PREVENTIVO" as const].filter((m) => porMomento[m].length > 0).map((m) => (
         <section key={m} className="card">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="h2">{ROTULO_MOMENTO[m]}</h2>

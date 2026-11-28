@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ROTULO_STATUS_JORNADA, statusEfetivo } from "@/lib/clinical/renovacao";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { exigirPermissao } from "@/lib/auth/session";
@@ -31,7 +32,7 @@ export default async function PacientePage({ params }: { params: { id: string } 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="h1">{p.nome}</h1>
-          <p className="muted">{calcularIdade(p.dataNascimento, new Date())} anos · {p.sexo === "FEMININO" ? "Feminino" : "Masculino"} · IMC {p.imc}</p>
+          <p className="muted">{calcularIdade(p.dataNascimento, new Date())} anos · {p.sexo === "FEMININO" ? "Feminino" : "Masculino"} · IMC {p.imc} · <span className="font-medium text-slate-700">{ROTULO_STATUS_JORNADA[statusEfetivo({ statusJornada: p.statusJornada, fimPlanoAtivo: p.carePlans[0]?.dataFimPrevista ?? null, hoje: new Date() })]}</span></p>
         </div>
         <div className="flex flex-wrap gap-2">
           {a && (p.carePlans[0] || pode(user.role, "gerenciarPlano")) && (
@@ -42,6 +43,7 @@ export default async function PacientePage({ params }: { params: { id: string } 
           {p.carePlans[0] && <Link href={`/pacientes/${p.id}/multidisciplinar`} className="btn-secondary">Equipe multidisciplinar</Link>}
           <Link href={`/pacientes/${p.id}/prescricoes`} className="btn-secondary">Prescrições</Link>
           {p.carePlans[0] && <Link href={`/pacientes/${p.id}/acompanhamento`} className="btn-secondary">Acompanhamento</Link>}
+          {(p.carePlans[0] || p.statusJornada === "PREVENTIVO" || p.statusJornada === "ALTA") && <Link href={`/pacientes/${p.id}/renovacao`} className="btn-secondary">Renovação</Link>}
           <Link href={`/pacientes/${p.id}/exames`} className="btn-secondary">Exames</Link>
           {pode(user.role, "registrarTriagem") && (
             <Link href={`/pacientes/${p.id}/triagem`} className={a ? "btn-secondary" : "btn-primary"}>{a ? "Nova triagem" : "Iniciar triagem"}</Link>

@@ -16,13 +16,14 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (!session?.user || !pode(session.user.role, "verPaciente")) return new Response("Não autorizado", { status: 401 });
 
   const momento = new URL(req.url).searchParams.get("momento");
-  if (momento && !MOMENTOS.includes(momento as (typeof MOMENTOS)[number])) return new Response("Momento inválido", { status: 400 });
+  const grupos_ = [...MOMENTOS, "PREVENTIVO" as const];
+  if (momento && !grupos_.includes(momento as (typeof grupos_)[number])) return new Response("Momento inválido", { status: 400 });
 
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {
       // Para o paciente: só o que ainda precisa ser feito
-      examOrders: { where: { status: { not: "LAUDADO" }, ...(momento ? { momento: momento as (typeof MOMENTOS)[number] } : {}) }, orderBy: { nome: "asc" } },
+      examOrders: { where: { status: { not: "LAUDADO" }, ...(momento ? { momento: momento as (typeof grupos_)[number] } : {}) }, orderBy: { nome: "asc" } },
       assessments: { orderBy: { dataAvaliacao: "desc" }, take: 1, include: { avaliador: true } },
     },
   });
@@ -31,7 +32,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   const me = await prisma.user.findUnique({ where: { id: session.user.id } });
   const medico = me?.role === "MEDICO" ? me : p.assessments[0]?.avaliador;
 
-  const grupos = MOMENTOS.map((m) => {
+  const grupos = grupos_.map((m) => {
     const exames = p.examOrders.filter((e) => e.momento === m).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     const datas = exames.map((e) => e.dataPrevista).filter((d): d is Date => !!d);
     return {

@@ -5,11 +5,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { exigirPermissao } from "@/lib/auth/session";
 import { registrarAuditoria } from "@/lib/audit";
-import { PROTOCOLOS, dataFimPlano, distribuirFases, type CriterioPlano, type FasePlano } from "@/lib/clinical/abordagens";
-import { dataPrevistaMomento, momentosParaDuracao, sugerirExamesMomento } from "@/lib/clinical/jornada-exames";
-import { gerarAgenda } from "@/lib/clinical/multidisciplinar";
-import type { ResultadoTriagem } from "@/lib/triage/engine";
-import type { TriagemInput } from "@/lib/triage/schema";
+import { type CriterioPlano } from "@/lib/clinical/abordagens";
+import { criarCicloTx, validarCiclo } from "@/lib/clinical/ciclo";
 import type { ResultadoAcao } from "../../actions";
 
 const criarSchema = z.object({
@@ -28,17 +25,12 @@ export async function criarPlano(patientId: string, raw: unknown): Promise<Resul
   if (!parsed.success) return { ok: false, erro: parsed.error.issues[0]?.message ?? "Dados inválidos" };
   const d = parsed.data;
 
-  const p = PROTOCOLOS[d.abordagem];
-  if (d.duracaoMeses < p.duracaoMin || d.duracaoMeses > p.duracaoMax)
-    return { ok: false, erro: `Abordagem ${d.abordagem}: duração deve ser de ${p.duracaoMin} a ${p.duracaoMax} meses` };
+  const invalido = validarCiclo(d);
+  if (invalido) return { ok: false, erro: invalido };
 
   const paciente = await prisma.patient.findUnique({
     where: { id: patientId },
-    include: {
-      assessments: { orderBy: { dataAvaliacao: "desc" }, take: 1 },
-      carePlans: { where: { status: "ATIVO" } },
-      examOrders: { where: { carePlanId: null }, select: { id: true, momento: true } },
-    },
+    include: { assessments: { orderBy: { dataAvaliacao: "desc" }, take: 1 }, carePlans: { where: { status: "ATIVO" } } },
   });
   if (!paciente) return { ok: false, erro: "Paciente não encontrado" };
   const a = paciente.assessments[0];
@@ -49,81 +41,27 @@ export async function criarPlano(patientId: string, raw: unknown): Promise<Resul
   if (divergente && !d.justificativaAbordagem?.trim())
     return { ok: false, erro: `Justifique a escolha da abordagem ${d.abordagem} (triagem definiu ${a.abordagemDefinida})` };
 
-  const fasesBase = distribuirFases(d.abordagem, d.duracaoMeses);
-  if (d.acoesPorFase.length !== fasesBase.length) return { ok: false, erro: "Fases não correspondem à abordagem" };
-  const fases: FasePlano[] = fasesBase.map((f, i) => ({ ...f, acoes: d.acoesPorFase[i] }));
-  const criterios: CriterioPlano[] = d.criterios.map((texto) => ({ texto, status: "NAO_AVALIADO" }));
+  // Novo ciclo depois de um plano preventivo ou de alta: vincula ao último ciclo sem sucessor
+  const ultimo = await prisma.carePlan.findFirst({ where: { patientId, planoSeguinte: null }, orderBy: { dataInicio: "desc" }, select: { id: true, versao: true } });
 
-  // Exames de controle: momentos que cabem na duração. Momentos já solicitados
-  // (sem plano) são vinculados ao plano em vez de duplicados.
-  const ctx = {
-    sexo: paciente.sexo,
-    imc: paciente.imc,
-    doencasOsseas: (a.criteriosTriagem as unknown as TriagemInput).anamnese?.doencasOsseas ?? [],
-    resultado: a.justificativaMotor as unknown as ResultadoTriagem,
-  };
-  const momentos = momentosParaDuracao(d.duracaoMeses);
-  const existentes = new Set(paciente.examOrders.map((e) => e.momento));
-  const novos = momentos
-    .filter((m) => !existentes.has(m))
-    .flatMap((m) =>
-      sugerirExamesMomento(m, ctx)
-        .filter((e) => e.preSelecionado)
-        .map((e) => ({
-          patientId,
-          tipo: e.tipo,
-          codigo: e.codigo,
-          nome: e.nome,
-          justificativaClinica: e.justificativaPadrao,
-          momento: m,
-          dataPrevista: m === "BASELINE" ? null : dataPrevistaMomento(d.dataInicio, m),
-        })),
-    );
-  const vinculados = momentos.filter((m) => existentes.has(m));
-
-  const plano = await prisma.$transaction(async (tx) => {
-    const plano = await tx.carePlan.create({
-      data: {
-        patientId,
-        assessmentId: a.id,
-        criadoPorId: user.id,
-        tipoAbordagem: d.abordagem,
-        dataInicio: d.dataInicio,
-        duracaoMeses: d.duracaoMeses,
-        dataFimPrevista: dataFimPlano(d.dataInicio, d.duracaoMeses),
-        objetivosPorFase: fases as unknown as object,
-        criteriosEvolucao: criterios as unknown as object,
-        justificativaAbordagem: d.justificativaAbordagem?.trim() || null,
-      },
-    });
-    if (novos.length) await tx.examOrder.createMany({ data: novos.map((n) => ({ ...n, carePlanId: plano.id })) });
-    // Vincula exames avulsos dos momentos do plano e recalcula a data prevista pela âncora do plano
-    for (const m of vinculados) {
-      await tx.examOrder.updateMany({
-        where: { patientId, carePlanId: null, momento: m },
-        data: { carePlanId: plano.id, ...(m === "BASELINE" ? {} : { dataPrevista: dataPrevistaMomento(d.dataInicio, m) }) },
-      });
-    }
-    await tx.appointment.createMany({
-      data: gerarAgenda(d.dataInicio, d.duracaoMeses).map((i) => ({ ...i, carePlanId: plano.id, patientId })),
-    });
-    await tx.patient.update({ where: { id: patientId }, data: { statusJornada: "ATIVO" } });
+  const { plano, examesGerados: novos, momentosVinculados: vinculados } = await prisma.$transaction(async (tx) => {
+    const r = await criarCicloTx(tx, { patientId, userId: user.id, dados: d, paciente, assessment: a, planoAnterior: ultimo ?? undefined });
     await registrarAuditoria(
       {
         userId: user.id,
         acao: divergente ? "OVERRIDE" : "CREATE",
         entidade: "CarePlan",
-        entidadeId: plano.id,
+        entidadeId: r.plano.id,
         motivo: d.justificativaAbordagem?.trim() || undefined,
-        dados: { abordagem: d.abordagem, abordagemTriagem: a.abordagemDefinida, duracaoMeses: d.duracaoMeses, examesGerados: novos.length },
+        dados: { abordagem: d.abordagem, abordagemTriagem: a.abordagemDefinida, duracaoMeses: d.duracaoMeses, examesGerados: r.examesGerados, planoAnteriorId: ultimo?.id ?? null },
       },
       tx,
     );
-    return plano;
+    return r;
   });
 
   revalidatePath(`/pacientes/${patientId}`);
-  return { ok: true, data: { id: plano.id, examesGerados: novos.length, momentosVinculados: vinculados } };
+  return { ok: true, data: { id: plano.id, examesGerados: novos, momentosVinculados: vinculados } };
 }
 
 const statusSchema = z.object({
