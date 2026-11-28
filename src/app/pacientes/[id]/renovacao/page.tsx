@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
 import { INDICADORES } from "@/lib/clinical/evolucao";
@@ -16,6 +17,7 @@ const ROTULO_STATUS_PLANO = { ATIVO: "Ativo", CONCLUIDO: "Concluído", RENOVADO:
 
 export default async function RenovacaoPage({ params }: { params: { id: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "renovacao");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {

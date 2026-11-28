@@ -2,6 +2,7 @@
  * Evolução de um ciclo terapêutico a partir dos registros do banco (formato Prisma).
  * Função pura: usada pela tela de renovação e pelos relatórios em PDF.
  */
+import { valoresResultado } from "@/lib/clinical/jornada-exames";
 import { avaliarCriterios, montarSeries, type Criterio, type ExameEvolucao, type RetornoEvolucao, type Serie } from "@/lib/clinical/evolucao";
 import type { Classe } from "@/lib/clinical/seguranca";
 
@@ -72,7 +73,7 @@ export function retornoEvolucao(f: FollowUpRow): RetornoEvolucao {
 export function evolucaoDoCiclo(e: { sexo: "MASCULINO" | "FEMININO"; ciclo: CicloRow; exames: ExameRow[]; hoje: Date }): { series: Serie[]; criterios: Criterio[]; retornos: RetornoEvolucao[]; fim: Date } {
   const c = e.ciclo;
   const fim = c.status === "ATIVO" ? e.hoje : new Date(Math.min(c.dataFimPrevista.getTime(), e.hoje.getTime()));
-  const exames = e.exames.map((x) => ({ codigo: x.codigo, status: x.status, dataResultado: x.dataResultado, valores: x.resultado as Record<string, number> | null, carePlanId: x.carePlanId }));
+  const exames = e.exames.map((x) => ({ codigo: x.codigo, status: x.status, dataResultado: x.dataResultado, valores: valoresResultado(x.resultado), carePlanId: x.carePlanId }));
   const anteriores = new Map<string, ExameEvolucao>();
   for (const x of exames.filter((x) => x.status === "LAUDADO" && x.dataResultado && x.dataResultado < c.dataInicio && x.carePlanId !== c.id).sort((a, b) => a.dataResultado!.getTime() - b.dataResultado!.getTime()))
     anteriores.set(x.codigo, x);

@@ -83,3 +83,14 @@ describe("alerta de exame vencido", () => {
     expect(situacaoPrazo({ status: "PENDENTE", dataPrevista: null }, hoje)).toBe("SEM_PRAZO");
   });
 });
+
+describe("formato do resultado gravado", () => {
+  it("lê { valores, laudo } (canônico) e valores na raiz (legado)", async () => {
+    const { valoresResultado } = await import("@/lib/clinical/jornada-exames");
+    expect(valoresResultado({ valores: { ctx: 300, tfge: 70 }, laudo: "texto" })).toEqual({ ctx: 300, tfge: 70 });
+    expect(valoresResultado({ ctx: 300 })).toEqual({ ctx: 300 });
+    expect(valoresResultado({ laudo: "só texto" })).toBeNull();
+    expect(valoresResultado(null)).toBeNull();
+    expect(valoresResultado({ valores: { ctx: "300", vitD25: 25 } })).toEqual({ vitD25: 25 });
+  });
+});

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { valoresResultado } from "./jornada-exames";
 import type { ExameRegistro, Classe } from "./seguranca";
 
 /** Dados do paciente usados pelas regras de segurança (sempre lidos do banco no servidor). */
@@ -24,7 +25,7 @@ export async function contextoSeguranca(patientId: string) {
     status: e.status,
     dataPrevista: e.dataPrevista,
     dataResultado: e.dataResultado,
-    valores: ((e.resultado as { valores?: Record<string, number> } | null)?.valores ?? {}) as Record<string, number>,
+    valores: valoresResultado(e.resultado) ?? {},
   }));
   const plano = p.carePlans[0] ?? null;
   return {

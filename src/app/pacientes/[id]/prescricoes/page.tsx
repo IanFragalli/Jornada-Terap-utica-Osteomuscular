@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
 import { contextoSeguranca } from "@/lib/clinical/contexto-paciente";
@@ -9,6 +10,7 @@ import { CartaoPrescricao } from "./cartao-prescricao";
 
 export default async function PrescricoesPage({ params }: { params: { id: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "prescricoes");
   const ctx = await contextoSeguranca(params.id);
   if (!ctx) notFound();
   const p = ctx.paciente;

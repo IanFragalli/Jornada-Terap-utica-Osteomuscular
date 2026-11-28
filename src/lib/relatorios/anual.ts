@@ -4,6 +4,7 @@
  * (primeiro e último valor do ano), adesão, quedas, fraturas, eventos adversos,
  * prescrições, exames, consultas e plano preventivo. Função pura.
  */
+import { valoresResultado } from "@/lib/clinical/jornada-exames";
 import { ROTULO_ABORDAGEM, ROTULO_RISCO, calcularIdade } from "@/lib/triage/engine";
 import { compararValores, montarSeries, ADESAO_MINIMA, type Serie } from "@/lib/clinical/evolucao";
 import { evolucaoDoCiclo, retornoEvolucao } from "@/lib/clinical/ciclo-evolucao";
@@ -104,7 +105,7 @@ export function resumoAnual(p: PacienteCompleto, ano: number, hoje: Date): Resum
     sexo: p.sexo,
     triagem: primeira ? { data: primeira.dataAvaliacao, valores: { preensaoKg: primeira.preensaoKg, sentarLevantar5xSeg: primeira.sentarLevantar5xSeg, tugSeg: primeira.tugSeg, velocidadeMarchaMs: primeira.velocidadeMarchaMs, circPanturrilhaCm: primeira.circPanturrilhaCm } } : null,
     retornos: p.carePlans.flatMap((c) => c.followUps).map(retornoEvolucao),
-    exames: p.examOrders.map((x) => ({ codigo: x.codigo, status: x.status, dataResultado: x.dataResultado, valores: x.resultado as Record<string, number> | null, carePlanId: x.carePlanId })),
+    exames: p.examOrders.map((x) => ({ codigo: x.codigo, status: x.status, dataResultado: x.dataResultado, valores: valoresResultado(x.resultado), carePlanId: x.carePlanId })),
   });
 
   return {

@@ -20,7 +20,7 @@ multidisciplinar, terapias e acompanhamento em ciclos de 3 a 12 meses.
 | 7 | Acompanhamento com retornos, gráficos de evolução, critérios da abordagem e alertas | ✅ |
 | 8 | Renovação vinculada ao ciclo anterior, plano preventivo contínuo, dashboard por status e alertas de retorno | ✅ |
 | 9 | PDF do plano completo (versão paciente e versão equipe) e relatório anual consolidado | ✅ |
-| 10 | Testes dos critérios de aceite e revisão de segurança clínica / LGPD | ⏳ |
+| 10 | Testes dos critérios de aceite e revisão de segurança clínica / LGPD ([relatório](docs/revisao-seguranca-etapa10.md)) | ✅ |
 
 ## Stack
 
@@ -42,7 +42,7 @@ Usuários de demonstração: `medico@`, `nutri@`, `fisio@`, `edfisico@`, `admin@
 ## Testes
 
 ```bash
-npm test                      # Vitest: motor de triagem e geração de exames
+npm test                      # Vitest: triagem, exames, plano, multidisciplinar, segurança, evolução, renovação, relatórios, permissões
 npx playwright test           # E2E (requer banco com seed e app rodando ou build)
 ```
 
@@ -69,6 +69,11 @@ npx playwright test           # E2E (requer banco com seed e app rodando ou buil
 ## LGPD e rastreabilidade
 
 - Consentimento explícito obrigatório no cadastro (registrado com data).
-- `AuditLog`: login, criação, visualização de prontuário e divergências da sugestão (quem, quando, por quê).
-- Criptografia em trânsito (HTTPS na Vercel) e em repouso (Neon/Supabase). Criptografia por campo fica
-  para a revisão de segurança (etapa 10).
+- `AuditLog`: login, falhas e bloqueios de login, criação, alterações com motivo, divergências da sugestão,
+  exportações em PDF e **log de acesso** de cada tela do prontuário (quem, quando, qual tela).
+- Sessão conferida no banco a cada requisição (usuário desativado perde o acesso na hora); bloqueio
+  temporário após 5 senhas erradas em 15 minutos.
+- Cabeçalhos de segurança (HSTS, sem iframe, `nosniff`, `Referrer-Policy`) e prontuário fora de cache.
+- Exportação de prontuário só para perfis assistenciais.
+- Criptografia em trânsito (HTTPS) e em repouso pelo provedor do banco (Neon/Supabase). Recomendações
+  pendentes em [docs/revisao-seguranca-etapa10.md](docs/revisao-seguranca-etapa10.md).

@@ -1,7 +1,5 @@
 import { renderToBuffer } from "@react-pdf/renderer";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/options";
-import { pode } from "@/lib/auth/roles";
+import { usuarioDaRota } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { registrarAuditoria } from "@/lib/audit";
 import { MOMENTOS, ROTULO_MOMENTO } from "@/lib/clinical/jornada-exames";
@@ -12,8 +10,9 @@ export const runtime = "nodejs";
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user || !pode(session.user.role, "verPaciente")) return new Response("Não autorizado", { status: 401 });
+  const s = await usuarioDaRota("exportarRelatorio");
+  if ("erro" in s) return s.erro;
+  const session = { user: s.user };
 
   const momento = new URL(req.url).searchParams.get("momento");
   const grupos_ = [...MOMENTOS, "PREVENTIVO" as const];

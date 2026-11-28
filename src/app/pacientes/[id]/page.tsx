@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
-import { registrarAuditoria } from "@/lib/audit";
+import { registrarAcesso } from "@/lib/audit";
+import { contextoSeguranca } from "@/lib/clinical/contexto-paciente";
+import { alertasPaciente } from "@/lib/clinical/seguranca";
 import { RiscoBadge, SugestaoTag } from "@/components/badges";
 import { calcularIdade, ROTULO_ABORDAGEM, type ResultadoTriagem } from "@/lib/triage/engine";
 
@@ -23,9 +25,14 @@ export default async function PacientePage({ params }: { params: { id: string } 
   });
   const ultimoPlano = await prisma.carePlan.findFirst({ where: { patientId: params.id }, orderBy: { dataInicio: "desc" }, select: { id: true, versao: true, status: true, dataInicio: true } });
   if (!p) notFound();
-  await registrarAuditoria({ userId: user.id, acao: "VIEW", entidade: "Patient", entidadeId: p.id });
+  await registrarAcesso(user.id, p.id, "resumo");
 
   const a = p.assessments[0];
+  // Alertas da seção 11 também na ficha (antes só apareciam na tela de prescrições)
+  const ctx = await contextoSeguranca(p.id);
+  const alertasSeguranca = ctx && a
+    ? alertasPaciente({ fraturasFragilidade: ctx.fraturasFragilidade, risco: ctx.risco, prescricoesAtivas: ctx.prescricoesAtivas, medicamentosEmUso: p.medicamentosEmUso, exames: ctx.exames, hoje: new Date() })
+    : [];
   const podeExportar = pode(user.role, "exportarRelatorio");
   const anoAtual = new Date().getUTCFullYear();
   const anoInicial = Math.min(anoAtual, p.assessments.at(-1)?.dataAvaliacao.getUTCFullYear() ?? anoAtual, ultimoPlano?.dataInicio.getUTCFullYear() ?? anoAtual);
@@ -55,6 +62,13 @@ export default async function PacientePage({ params }: { params: { id: string } 
           )}
         </div>
       </div>
+
+      {alertasSeguranca.length > 0 && (
+        <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" aria-label="Alertas clínicos de segurança">
+          <p className="mb-1 font-semibold">Alertas clínicos de segurança</p>
+          <ul className="list-inside list-disc space-y-1">{alertasSeguranca.map((x) => <li key={x}>{x}</li>)}</ul>
+        </section>
+      )}
 
       {!a ? (
         <div className="card"><p className="muted">Triagem ainda não realizada.</p></div>

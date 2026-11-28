@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { PlanoForm } from "./plano-form";
 
 export default async function NovoPlanoPage({ params }: { params: { id: string } }) {
-  await exigirPermissao("gerenciarPlano");
+  const user = await exigirPermissao("gerenciarPlano");
+  await registrarAcesso(user.id, params.id, "novo-plano");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: { assessments: { orderBy: { dataAvaliacao: "desc" }, take: 1 }, carePlans: { where: { status: "ATIVO" }, take: 1 } },

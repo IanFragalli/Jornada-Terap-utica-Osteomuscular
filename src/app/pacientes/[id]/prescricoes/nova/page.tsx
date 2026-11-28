@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { ROTULO_MOMENTO } from "@/lib/clinical/jornada-exames";
 import { PrescricaoForm } from "./prescricao-form";
 
 export default async function NovaPrescricaoPage({ params }: { params: { id: string } }) {
-  await exigirPermissao("prescrever");
+  const user = await exigirPermissao("prescrever");
+  await registrarAcesso(user.id, params.id, "nova-prescricao");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: { carePlans: { where: { status: "ATIVO" }, take: 1 }, examOrders: { orderBy: [{ momento: "asc" }, { nome: "asc" }] } },
