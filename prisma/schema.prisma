@@ -36,6 +36,9 @@ model User {
   interventions Intervention[]
   planosCriados CarePlan[]     @relation("PlanosCriados")
   agenda        Appointment[]  @relation("AgendaResponsavel")
+  prescricoes   Prescription[] @relation("Prescricoes")
+  administracoes Administration[] @relation("Administracoes")
+  eventosAdversos AdverseEvent[] @relation("EventosAdversos")
 }
 
 /// Rastreabilidade: quem alterou, quando e por quê (seção 13) + logs de acesso (LGPD)
@@ -345,23 +348,93 @@ enum ViaTerapeutica {
   OUTRA
 }
 
+enum ClasseTerapia {
+  ANTIRREABSORTIVA
+  ANABOLICA
+  SUPLEMENTO
+  HORMONAL
+  REGENERATIVA
+  ADJUVANTE_FISICO
+  OUTRA
+}
+
+enum StatusPrescricao {
+  AGUARDANDO_CONSENTIMENTO
+  ATIVA
+  SUSPENSA
+  ENCERRADA
+}
+
 model Prescription {
-  id                          String         @id @default(cuid())
+  id                          String           @id @default(cuid())
   carePlanId                  String
-  carePlan                    CarePlan       @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  carePlan                    CarePlan         @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  prescritorId                String
+  prescritor                  User             @relation("Prescricoes", fields: [prescritorId], references: [id])
   via                         ViaTerapeutica
+  classe                      ClasseTerapia
   principioAtivo              String
-  antirreabsortiva            Boolean        @default(false)
   dose                        String
   periodicidade               String
   duracao                     String
   indicacao                   String
+  status                      StatusPrescricao @default(ATIVA)
+  motivoStatus                String?
+  /// Exames exigidos e valores usados na verificação, no momento da prescrição
   monitoramentoExigido        Json
+  /// Códigos das contraindicações conferidas pelo médico
   contraindicacoesVerificadas Json
   examesControleVinculados    String[] // ids de ExamOrder
+  /// Justificativa de "indicação específica" para TFGe < 30
+  justificativaTfge           String?
+  /// Alertas exibidos e aceitos pelo médico ao prescrever
+  alertasAceitos              Json?
+  riscosInformados            String?
+  orientacoesPaciente         String?
   termoConsentimentoEm        DateTime?
-  detalhes                    Json? // lote, local de aplicação, fórmula, farmácia, protocolo de infusão…
-  criadoEm                    DateTime       @default(now())
+  termoRegistradoPorId        String?
+  detalhes                    Json? // fórmula, farmácia, protocolo de infusão…
+  criadoEm                    DateTime         @default(now())
+
+  administracoes   Administration[]
+  eventosAdversos  AdverseEvent[]
+}
+
+/// Cada aplicação / infusão / ciclo
+model Administration {
+  id              String       @id @default(cuid())
+  prescriptionId  String
+  prescription    Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  data            DateTime
+  registradoPorId String
+  registradoPor   User         @relation("Administracoes", fields: [registradoPorId], references: [id])
+  lote            String?
+  localAplicacao  String?
+  /// Checklist pré-infusão e sinais vitais (venosa)
+  checklist       Json?
+  sinaisVitais    Json?
+  valoresVerificados Json
+  observacoes     String?
+  criadoEm        DateTime     @default(now())
+}
+
+enum GravidadeEvento {
+  LEVE
+  MODERADO
+  GRAVE
+}
+
+model AdverseEvent {
+  id              String          @id @default(cuid())
+  prescriptionId  String
+  prescription    Prescription    @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  data            DateTime
+  descricao       String
+  gravidade       GravidadeEvento
+  conduta         String
+  registradoPorId String
+  registradoPor   User            @relation("EventosAdversos", fields: [registradoPorId], references: [id])
+  criadoEm        DateTime        @default(now())
 }
 
 model FollowUp {

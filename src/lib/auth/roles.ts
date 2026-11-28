@@ -15,6 +15,8 @@ export const PERMISSOES = {
   registrarTriagem: ["MEDICO"],
   solicitarExames: ["MEDICO"],
   gerenciarPlano: ["MEDICO"],
+  prescrever: ["MEDICO"],
+  registrarEventoAdverso: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   registrarResultadoExame: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   gerenciarUsuarios: ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
