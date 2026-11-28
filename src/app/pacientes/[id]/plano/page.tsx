@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
 import { PROTOCOLOS, faseAtual, mesDoPlano, type CriterioPlano, type FasePlano } from "@/lib/clinical/abordagens";
@@ -14,6 +15,7 @@ const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 
 export default async function PlanoPage({ params, searchParams }: { params: { id: string }; searchParams: { v?: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "plano");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {

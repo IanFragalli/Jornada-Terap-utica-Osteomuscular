@@ -148,3 +148,17 @@ export interface ResultadoExame {
   valores: Record<string, number>;
   laudo?: string;
 }
+
+/**
+ * Valores numéricos de um resultado gravado. O formato canônico é { valores, laudo };
+ * registros antigos com os valores na raiz também são aceitos.
+ * Fonte única para segurança, evolução, renovação e relatórios.
+ */
+export function valoresResultado(resultado: unknown): Record<string, number> | null {
+  if (!resultado || typeof resultado !== "object") return null;
+  const r = resultado as Record<string, unknown>;
+  const base = r.valores && typeof r.valores === "object" ? (r.valores as Record<string, unknown>) : r;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(base)) if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+  return Object.keys(out).length ? out : null;
+}

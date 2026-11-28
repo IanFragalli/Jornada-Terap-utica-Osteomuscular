@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { valoresResultado } from "@/lib/clinical/jornada-exames";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
 import {
@@ -46,6 +48,7 @@ const ORDEM_GRUPOS: Grupo[] = ["FUNCAO", "MUSCULO", "OSSO", "MARCADOR", "ADESAO"
 
 export default async function AcompanhamentoPage({ params }: { params: { id: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "acompanhamento");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {
@@ -95,7 +98,7 @@ export default async function AcompanhamentoPage({ params }: { params: { id: str
     eventosGraves: ((f.eventosAdversos as { gravidade: string }[] | null) ?? []).filter((e) => e.gravidade === "GRAVE").length,
     proximoRetorno: f.proximoRetorno,
   }));
-  const exames = p.examOrders.map((e) => ({ codigo: e.codigo, status: e.status, dataResultado: e.dataResultado, valores: e.resultado as Record<string, number> | null }));
+  const exames = p.examOrders.map((e) => ({ codigo: e.codigo, status: e.status, dataResultado: e.dataResultado, valores: valoresResultado(e.resultado) }));
   const series = montarSeries({ sexo: p.sexo, triagem, retornos, exames });
   const eventosPresc = plano.prescriptions.flatMap((x) => x.eventosAdversos.map((e) => ({ ...e, principioAtivo: x.principioAtivo })));
   const criterios = avaliarCriterios({

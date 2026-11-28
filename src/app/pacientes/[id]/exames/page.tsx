@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
 import { MOMENTOS, ROTULO_MOMENTO, situacaoPrazo, type ResultadoExame } from "@/lib/clinical/jornada-exames";
@@ -12,6 +13,7 @@ import { ExameLinha } from "./exame-linha";
 
 export default async function ExamesPage({ params }: { params: { id: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "exames");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {

@@ -79,8 +79,8 @@ function paciente(): PacienteCompleto {
     assessments: [assessment],
     examOrders: [
       exame("CTX", "CTX", { status: "LAUDADO", dataResultado: d("2025-06-05"), carePlanId: null, momento: "BASELINE", resultado: { ctx: 700 } }),
-      exame("CTX", "CTX", { status: "LAUDADO", dataResultado: d("2026-04-05"), resultado: { ctx: 300 } }),
-      exame("CTX", "CTX", { status: "LAUDADO", dataResultado: d("2026-09-05"), resultado: { ctx: 250 } }),
+      exame("CTX", "CTX", { status: "LAUDADO", dataResultado: d("2026-04-05"), resultado: { valores: { ctx: 300 } } }),
+      exame("CTX", "CTX", { status: "LAUDADO", dataResultado: d("2026-09-05"), resultado: { valores: { ctx: 250 }, laudo: "ok" } }),
       exame("VIT_D_25", "25-OH-vitamina D", { dataPrevista: d("2026-11-01") }),
       exame("PTH", "PTH", { dataPrevista: d("2027-01-15") }),
       exame("P1NP", "P1NP", { dataPrevista: d("2027-09-15") }),

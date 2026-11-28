@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { exigirSessao } from "@/lib/auth/session";
+import { pode } from "@/lib/auth/roles";
 import { ROTULO_STATUS_JORNADA, statusEfetivo, type StatusJornada } from "@/lib/clinical/renovacao";
 import { ROTULO_FRENTE } from "@/lib/clinical/multidisciplinar";
 
@@ -9,7 +10,21 @@ const dataBr = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 const VIGENTE = { OR: [{ carePlan: { status: "ATIVO" as const } }, { preventivePlan: { ativo: true } }] };
 
 export default async function Dashboard() {
-  await exigirSessao();
+  const user = await exigirSessao();
+  // Administrador não vê indicadores clínicos (LGPD): painel só com cadastro
+  if (!pode(user.role, "verPaciente")) {
+    const total = await prisma.patient.count();
+    return (
+      <div className="space-y-6">
+        <h1 className="h1">Dashboard</h1>
+        <section className="card space-y-3">
+          <p>{total} paciente(s) cadastrado(s).</p>
+          <p className="muted">O perfil administrador cadastra pacientes e gerencia usuários. Os dados clínicos ficam restritos à equipe assistencial.</p>
+          <div className="flex gap-2"><Link href="/pacientes/novo" className="btn-primary">+ Novo paciente</Link><Link href="/pacientes" className="btn-secondary">Lista de pacientes</Link></div>
+        </section>
+      </div>
+    );
+  }
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
   const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);

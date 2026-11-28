@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { podeAtuarNaFrente } from "@/lib/auth/roles";
 import { modelosIntervencao, ROTULO_FRENTE, situacaoMeta, type Frente, type Meta } from "@/lib/clinical/multidisciplinar";
@@ -15,6 +16,7 @@ const FRENTES: Frente[] = ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADO
 
 export default async function MultidisciplinarPage({ params }: { params: { id: string } }) {
   const user = await exigirPermissao("verPaciente");
+  await registrarAcesso(user.id, params.id, "multidisciplinar");
   const p = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {

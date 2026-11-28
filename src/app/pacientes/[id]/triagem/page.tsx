@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { registrarAcesso } from "@/lib/audit";
 import { exigirPermissao } from "@/lib/auth/session";
 import { TriagemWizard } from "./wizard";
 
 export default async function TriagemPage({ params }: { params: { id: string } }) {
-  await exigirPermissao("registrarTriagem");
+  const user = await exigirPermissao("registrarTriagem");
+  await registrarAcesso(user.id, params.id, "triagem");
   const p = await prisma.patient.findUnique({ where: { id: params.id }, include: { fraturas: true } });
   if (!p) notFound();
   return (

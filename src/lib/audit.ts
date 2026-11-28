@@ -10,3 +10,8 @@ export async function registrarAuditoria(
 ) {
   await tx.auditLog.create({ data: e });
 }
+
+/** Log de acesso ao prontuário (LGPD, seção 13): quem abriu qual tela de qual paciente. */
+export async function registrarAcesso(userId: string, patientId: string, tela: string) {
+  await registrarAuditoria({ userId, acao: "VIEW", entidade: "Patient", entidadeId: patientId, dados: { tela } });
+}

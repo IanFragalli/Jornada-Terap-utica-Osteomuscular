@@ -1,18 +1,11 @@
 import { renderToBuffer } from "@react-pdf/renderer";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/options";
-import { pode } from "@/lib/auth/roles";
+import { usuarioDaRota } from "@/lib/auth/session";
 import { registrarAuditoria } from "@/lib/audit";
 import { RelatorioPdf } from "@/lib/pdf/relatorio-pdf";
 import type { Documento } from "./documento";
 
-/** Sessão com permissão de exportação, ou a resposta de erro. */
-export async function sessaoExportacao() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return { erro: new Response("Não autenticado", { status: 401 }) } as const;
-  if (!pode(session.user.role, "exportarRelatorio")) return { erro: new Response("Sem permissão para exportar relatórios", { status: 403 }) } as const;
-  return { user: session.user } as const;
-}
+/** Sessão (conferida no banco) com permissão de exportação, ou a resposta de erro. */
+export const sessaoExportacao = () => usuarioDaRota("exportarRelatorio");
 
 /** Renderiza o documento, registra a exportação na auditoria e devolve o PDF. */
 export async function responderPdf(doc: Documento, audit: { userId: string; entidade: string; entidadeId: string; dados: Record<string, string | number> }) {
