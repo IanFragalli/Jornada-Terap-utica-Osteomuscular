@@ -65,6 +65,13 @@ export default async function PlanoPage({ params, searchParams }: { params: { id
           <span className={`badge ${COR_STATUS[plano.status]}`}>{ROTULO_STATUS[plano.status]}</span>
           {podeGerenciar && <StatusPlanoControle planoId={plano.id} status={plano.status} />}
           {plano.status === "ATIVO" && <Link className="btn-secondary" href={`/pacientes/${p.id}/renovacao`}>Renovação e continuidade</Link>}
+          {pode(user.role, "exportarRelatorio") && (
+            <div className="flex gap-2 text-sm">
+              <a className="font-medium text-teal-800 hover:underline" target="_blank" rel="noopener" href={`/pacientes/${p.id}/plano/pdf?publico=paciente&plano=${plano.id}`}>PDF paciente</a>
+              <span className="text-slate-300">|</span>
+              <a className="font-medium text-teal-800 hover:underline" target="_blank" rel="noopener" href={`/pacientes/${p.id}/plano/pdf?publico=equipe&plano=${plano.id}`}>PDF equipe</a>
+            </div>
+          )}
           {podeGerenciar && !temAtivo && <Link className="btn-primary" href={`/pacientes/${p.id}/plano/novo`}>Novo plano</Link>}
         </div>
       </div>

@@ -21,10 +21,15 @@ export default async function PacientePage({ params }: { params: { id: string } 
       carePlans: { where: { status: "ATIVO" }, take: 1 },
     },
   });
+  const ultimoPlano = await prisma.carePlan.findFirst({ where: { patientId: params.id }, orderBy: { dataInicio: "desc" }, select: { id: true, versao: true, status: true, dataInicio: true } });
   if (!p) notFound();
   await registrarAuditoria({ userId: user.id, acao: "VIEW", entidade: "Patient", entidadeId: p.id });
 
   const a = p.assessments[0];
+  const podeExportar = pode(user.role, "exportarRelatorio");
+  const anoAtual = new Date().getUTCFullYear();
+  const anoInicial = Math.min(anoAtual, p.assessments.at(-1)?.dataAvaliacao.getUTCFullYear() ?? anoAtual, ultimoPlano?.dataInicio.getUTCFullYear() ?? anoAtual);
+  const anos = Array.from({ length: anoAtual - anoInicial + 1 }, (_, i) => anoAtual - i);
   const motor = a?.justificativaMotor as unknown as ResultadoTriagem | undefined;
 
   return (
@@ -103,6 +108,32 @@ export default async function PacientePage({ params }: { params: { id: string } 
           </table>
         )}
       </section>
+
+      {podeExportar && (
+        <section className="card space-y-3">
+          <h2 className="h2">Documentos e relatórios</h2>
+          <div className="flex flex-wrap items-end gap-3">
+            {ultimoPlano ? (
+              <>
+                <a className="btn-secondary" target="_blank" rel="noopener" href={`/pacientes/${p.id}/plano/pdf?publico=paciente&plano=${ultimoPlano.id}`}>PDF do plano · versão paciente</a>
+                <a className="btn-secondary" target="_blank" rel="noopener" href={`/pacientes/${p.id}/plano/pdf?publico=equipe&plano=${ultimoPlano.id}`}>PDF do plano · versão equipe</a>
+              </>
+            ) : (
+              <p className="muted">O PDF do plano fica disponível depois que o plano terapêutico é criado.</p>
+            )}
+            <form action={`/pacientes/${p.id}/relatorio-anual/pdf`} method="get" target="_blank" className="flex items-end gap-2">
+              <label className="text-sm">
+                <span className="block text-slate-600">Relatório anual</span>
+                <select name="ano" className="input w-28" defaultValue={anoAtual} aria-label="Ano do relatório">
+                  {anos.map((x) => <option key={x} value={x}>{x}</option>)}
+                </select>
+              </label>
+              <button className="btn-secondary" type="submit">Gerar relatório anual</button>
+            </form>
+          </div>
+          {ultimoPlano && <p className="text-xs text-slate-500">Plano v{ultimoPlano.versao}{ultimoPlano.status === "ATIVO" ? " (ativo)" : ""}. Cada exportação fica registrada na auditoria.</p>}
+        </section>
+      )}
 
       <section className="card space-y-2">
         <h2 className="h2">Histórico</h2>
