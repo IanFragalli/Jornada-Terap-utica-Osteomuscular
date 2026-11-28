@@ -8,9 +8,12 @@ describe("matriz de permissões (revisão de segurança)", () => {
     for (const acao of ["registrarTriagem", "solicitarExames", "gerenciarPlano", "prescrever"] as const) expect(PERMISSOES[acao]).toEqual(["MEDICO"]);
   });
 
-  it("administrador não registra nem exporta dados clínicos", () => {
+  it("administrador só cadastra pacientes, lista nomes e gerencia usuários: sem acesso ao prontuário (decisão de 28/11/2026)", () => {
+    expect(pode("ADMIN", "verPaciente")).toBe(false);
+    expect(pode("ADMIN", "listarPacientes")).toBe(true);
+    expect(pode("ADMIN", "cadastrarPaciente")).toBe(true);
     for (const acao of Object.keys(PERMISSOES) as (keyof typeof PERMISSOES)[]) {
-      if (acao === "gerenciarUsuarios" || acao === "cadastrarPaciente" || acao === "verPaciente") continue;
+      if (acao === "gerenciarUsuarios" || acao === "cadastrarPaciente" || acao === "listarPacientes") continue;
       expect(pode("ADMIN", acao), acao).toBe(false);
     }
     expect(pode("ADMIN", "gerenciarUsuarios")).toBe(true);

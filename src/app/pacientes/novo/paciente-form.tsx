@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useState, useTransition } from "react";
 import { criarPaciente } from "../actions";
 import { calcularImc } from "@/lib/triage/engine";
@@ -12,6 +13,7 @@ const linhas = (v: string) => v.split("\n").map((s) => s.trim()).filter(Boolean)
 
 export function PacienteForm() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [pendente, startTransition] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [campos, setCampos] = useState<Record<string, string[]>>({});
@@ -60,7 +62,8 @@ export function PacienteForm() {
         setCampos(res.campos ?? {});
         return;
       }
-      router.push(`/pacientes/${res.data.id}/triagem`);
+      // Administrador cadastra e volta à lista; a triagem é do médico
+      router.push(session?.user.role === "ADMIN" ? "/pacientes?cadastrado=1" : `/pacientes/${res.data.id}/triagem`);
     });
   }
 

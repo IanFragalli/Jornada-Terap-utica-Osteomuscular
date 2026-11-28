@@ -11,7 +11,10 @@ export const ROTULO_ROLE: Record<Role, string> = {
 /** Permissões por ação. A decisão terapêutica é sempre médica (seção 6 e 7). */
 export const PERMISSOES = {
   cadastrarPaciente: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO", "ADMIN"],
-  verPaciente: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO", "ADMIN"],
+  /** Lista de pacientes só com identificação (nome, idade, status da jornada). */
+  listarPacientes: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO", "ADMIN"],
+  /** Prontuário (dados clínicos). VALIDADO_CLINICO: administrador sem acesso (LGPD, necessidade). */
+  verPaciente: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   registrarTriagem: ["MEDICO"],
   solicitarExames: ["MEDICO"],
   gerenciarPlano: ["MEDICO"],

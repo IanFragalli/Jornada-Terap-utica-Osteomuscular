@@ -74,6 +74,7 @@ npx playwright test           # E2E (requer banco com seed e app rodando ou buil
 - Sessão conferida no banco a cada requisição (usuário desativado perde o acesso na hora); bloqueio
   temporário após 5 senhas erradas em 15 minutos.
 - Cabeçalhos de segurança (HSTS, sem iframe, `nosniff`, `Referrer-Policy`) e prontuário fora de cache.
-- Exportação de prontuário só para perfis assistenciais.
+- Prontuário e exportação só para perfis assistenciais; o administrador cadastra pacientes, vê a lista
+  (nome, idade, status) e gerencia usuários.
 - Criptografia em trânsito (HTTPS) e em repouso pelo provedor do banco (Neon/Supabase). Recomendações
   pendentes em [docs/revisao-seguranca-etapa10.md](docs/revisao-seguranca-etapa10.md).

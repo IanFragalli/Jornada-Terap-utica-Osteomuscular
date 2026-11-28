@@ -61,3 +61,34 @@ test("cabeçalhos de segurança e prontuário fora de cache", async ({ request }
   expect(h["referrer-policy"]).toBe("same-origin");
   expect(h["x-powered-by"]).toBeUndefined();
 });
+
+test("administrador cadastra paciente e vê só a lista, sem dados clínicos", async ({ page }) => {
+  await tentarLogin(page, "admin@jornada.local", "jornada123");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByText("Os dados clínicos ficam restritos à equipe assistencial.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Agenda" })).toHaveCount(0);
+
+  const nome = `Paciente Admin ${Date.now()}`;
+  await page.goto("/pacientes/novo");
+  await page.locator("input").first().fill(nome);
+  await page.locator('input[type="date"]').first().fill("1960-03-10");
+  await page.getByText("Peso (kg)").locator("..").locator("input").fill("60");
+  await page.getByText("Altura (cm)").locator("..").locator("input").fill("158");
+  await page.getByText("O paciente consentiu").click();
+  await page.getByRole("button", { name: "Salvar e iniciar triagem" }).click();
+  await expect(page.getByText("Paciente cadastrado. A triagem será feita pelo médico.")).toBeVisible();
+
+  // Lista sem risco/abordagem e sem link para a ficha
+  await expect(page.getByRole("cell", { name: nome })).toBeVisible();
+  await expect(page.getByRole("link", { name: nome })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Risco" })).toHaveCount(0);
+
+  // Prontuário e agenda bloqueados no servidor
+  const p = await db.patient.findFirstOrThrow({ where: { nome } });
+  for (const url of [`/pacientes/${p.id}`, `/pacientes/${p.id}/exames`, "/agenda"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: nome })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Exames|Agenda/ })).toHaveCount(0);
+  }
+  expect(await db.auditLog.count({ where: { acao: "VIEW", entidadeId: p.id } })).toBe(0);
+});

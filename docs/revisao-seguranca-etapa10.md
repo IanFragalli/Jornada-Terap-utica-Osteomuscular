@@ -14,7 +14,7 @@ Data: 28/11/2026 · Escopo: todo o código até a etapa 9 (PRs #1 a #10).
 | Renovação cria novo ciclo vinculado ao anterior sem perder histórico | Atende | `tests/renovacao.test.ts`, `e2e/renovacao.spec.ts` |
 | Exportação em PDF do plano completo e orientações ao paciente | Atende | `tests/relatorios.test.ts`, `e2e/relatorios.spec.ts`, `e2e/prescricoes.spec.ts` |
 | Regras clínicas de segurança implementadas como validações | Atende (ver seção 2) | `tests/seguranca.test.ts`, `tests/multidisciplinar.test.ts` |
-| Testes automatizados cobrem triagem, exames e renovação | Atende | 114 testes unitários + 13 E2E |
+| Testes automatizados cobrem triagem, exames e renovação | Atende | 114 testes unitários + 14 E2E |
 
 ## 2. Regras de segurança da seção 11
 
@@ -40,10 +40,11 @@ Todas são reavaliadas no servidor com dados lidos do banco (o navegador só mos
 5. **Cabeçalhos HTTP de segurança**: HSTS, bloqueio de iframe, `nosniff`, `Referrer-Policy: same-origin` (as URLs têm ids de paciente) e prontuário com `Cache-Control: private, no-store`.
 6. **PDFs de solicitação de exames, termo e orientações** podiam ser exportados pelo administrador. Passaram a exigir a permissão `exportarRelatorio` (perfis assistenciais).
 7. **Alertas da seção 11 só apareciam na tela de prescrições.** Agora também aparecem na ficha do paciente.
+8. **Administrador sem acesso ao prontuário** (decisão do médico responsável em 28/11/2026). O admin cadastra pacientes, vê a lista só com nome, idade e status da jornada (sem risco, abordagem nem link para a ficha) e gerencia usuários. Ficha, telas clínicas, agenda, indicadores do dashboard e PDFs ficam bloqueados no servidor. Após o cadastro, o admin volta à lista e a triagem fica com o médico.
 
 ## 4. Decisões pendentes
 
-- **Administrador vendo o prontuário.** Hoje o perfil admin tem `verPaciente`. Pelo princípio da necessidade (LGPD art. 6º, III), recomendo que o administrador só cadastre pacientes e gerencie usuários, sem ver dados clínicos.
+- ~~Administrador vendo o prontuário~~: decidido e implementado (item 8 acima).
 - Itens da etapa 9: lista de sinais de alerta da versão do paciente e janela de 120 dias de exames.
 
 ## 5. Fora do escopo do código, recomendado antes de produção
