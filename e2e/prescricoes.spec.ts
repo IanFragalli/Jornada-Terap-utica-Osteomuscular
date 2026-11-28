@@ -8,7 +8,7 @@ async function laudar(page: Page, id: string, nomeExame: string, campos: Record<
   const linha = baseline.locator("div.border-t, div.py-3").filter({ hasText: nomeExame }).first();
   await linha.getByRole("button", { name: /^(Registrar|Editar)$/ }).click();
   await linha.getByLabel("Status").selectOption("LAUDADO");
-  await linha.getByLabel("Data do resultado").fill("2026-11-20");
+  await linha.getByLabel("Data do resultado").fill(new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)); // dentro da validade de 90 dias
   for (const [rotulo, valor] of Object.entries(campos)) await linha.getByLabel(rotulo, { exact: true }).fill(valor);
   if (motivo) await linha.getByLabel(/Motivo da alteração/).fill(motivo);
   await linha.getByRole("button", { name: "Salvar" }).click();
