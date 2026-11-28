@@ -29,7 +29,9 @@ test("plano: cria Abordagem A de 6 meses a partir da triagem, com fases e exames
   await expect(exames.getByRole("cell", { name: "9 meses" })).toHaveCount(0);
 
   // Avaliar critério
+  const salvo = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/plano"));
   await page.getByLabel("Avaliação do critério").first().selectOption("ATINGIDO");
+  await salvo;
   await page.reload();
   await expect(page.getByLabel("Avaliação do critério").first()).toHaveValue("ATINGIDO");
 

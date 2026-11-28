@@ -24,3 +24,8 @@ export type Permissao = keyof typeof PERMISSOES;
 export function pode(role: Role | undefined, acao: Permissao): boolean {
   return !!role && (PERMISSOES[acao] as readonly Role[]).includes(role);
 }
+
+/** Cada profissional atua na própria frente; o médico coordena todas (seção 6). */
+export function podeAtuarNaFrente(role: Role | undefined, frente: Role): boolean {
+  return role === "MEDICO" || role === frente;
+}

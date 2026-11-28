@@ -35,6 +35,7 @@ model User {
   assessments   Assessment[]
   interventions Intervention[]
   planosCriados CarePlan[]     @relation("PlanosCriados")
+  agenda        Appointment[]  @relation("AgendaResponsavel")
 }
 
 /// Rastreabilidade: quem alterou, quando e por quê (seção 13) + logs de acesso (LGPD)
@@ -116,6 +117,7 @@ model Patient {
   assessments Assessment[]
   examOrders  ExamOrder[]
   carePlans   CarePlan[]
+  appointments Appointment[]
 }
 
 enum MecanismoFratura {
@@ -273,6 +275,7 @@ model CarePlan {
   criadoEm        DateTime    @default(now())
 
   interventions Intervention[]
+  appointments  Appointment[]
   prescriptions Prescription[]
   followUps     FollowUp[]
   examOrders    ExamOrder[]
@@ -290,14 +293,49 @@ model Intervention {
   id                  String               @id @default(cuid())
   carePlanId          String
   carePlan            CarePlan             @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  /// Frente do cuidado (perfil profissional responsável)
+  frente              Role
   categoria           CategoriaIntervencao
+  codigoModelo        String?
   responsavelId       String?
   responsavel         User?                @relation(fields: [responsavelId], references: [id])
   descricao           String
   frequencia          String
   duracao             String
+  /// [{ indicador, unidade, operador, valorAlvo, valorAlvoMax?, medicoes: [{ data, valor, porId }] }]
   metasMensuraveis    Json
   criterioProgressao  String
+  ativa               Boolean              @default(true)
+  motivoEncerramento  String?
+  criadoEm            DateTime             @default(now())
+}
+
+enum StatusAgenda {
+  AGENDADO
+  REALIZADO
+  FALTOU
+  CANCELADO
+}
+
+/// Agenda compartilhada de reavaliações entre profissionais (seção 6)
+model Appointment {
+  id            String       @id @default(cuid())
+  carePlanId    String
+  carePlan      CarePlan     @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  frente        Role
+  responsavelId String?
+  responsavel   User?        @relation("AgendaResponsavel", fields: [responsavelId], references: [id])
+  descricao     String
+  diaDoPlano    Int
+  dataPrevista  DateTime
+  status        StatusAgenda @default(AGENDADO)
+  realizadoEm   DateTime?
+  observacoes   String?
+
+  @@index([dataPrevista])
+  @@index([patientId])
 }
 
 enum ViaTerapeutica {
