@@ -40,6 +40,7 @@ export default async function PacientePage({ params }: { params: { id: string } 
             </Link>
           )}
           {p.carePlans[0] && <Link href={`/pacientes/${p.id}/multidisciplinar`} className="btn-secondary">Equipe multidisciplinar</Link>}
+          <Link href={`/pacientes/${p.id}/prescricoes`} className="btn-secondary">Prescrições</Link>
           <Link href={`/pacientes/${p.id}/exames`} className="btn-secondary">Exames</Link>
           {pode(user.role, "registrarTriagem") && (
             <Link href={`/pacientes/${p.id}/triagem`} className={a ? "btn-secondary" : "btn-primary"}>{a ? "Nova triagem" : "Iniciar triagem"}</Link>
