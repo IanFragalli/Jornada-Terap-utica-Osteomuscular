@@ -35,9 +35,9 @@ export const ABORDAGEM_PACIENTE: Record<Abordagem, { nome: string; explicacao: s
 
 /**
  * Sinais de alerta para o paciente procurar a equipe.
- * VALIDAR_CLINICO: lista elaborada a partir dos eventos adversos conhecidos de cada
- * classe (fratura atípica e osteonecrose de mandíbula com antirreabsortivos,
- * hipocalcemia, reação de fase aguda pós-infusão) — não consta da especificação.
+ * VALIDADO_CLINICO (28/11/2026): lista elaborada a partir dos eventos adversos conhecidos
+ * de cada classe (fratura atípica e osteonecrose de mandíbula com antirreabsortivos,
+ * hipocalcemia, reação de fase aguda pós-infusão) e validada pelo médico responsável.
  */
 export function sinaisDeAlerta(e: { classes: Classe[]; vias: Via[] }): string[] {
   const out = [
@@ -60,7 +60,7 @@ export function escolherPlano(p: PacienteCompleto, planoId?: string | null): Pla
   return p.carePlans.find((c) => c.status === "ATIVO") ?? p.carePlans.at(-1) ?? null;
 }
 
-/** Janela de exames mostrada ao paciente: os vencidos e os previstos nos próximos 120 dias. */
+/** Janela de exames mostrada ao paciente: vencidos e previstos nos próximos 120 dias (VALIDADO_CLINICO, 28/11/2026). */
 export const DIAS_EXAMES_PACIENTE = 120;
 
 const rotuloFrente = (f: string) => ROTULO_FRENTE[f as Frente] ?? f;
