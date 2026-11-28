@@ -19,7 +19,8 @@ multidisciplinar, terapias e acompanhamento em ciclos de 3 a 12 meses.
 | 6 | Prescrições com validações de segurança, termo de consentimento e registro de aplicações | ✅ |
 | 7 | Acompanhamento com retornos, gráficos de evolução, critérios da abordagem e alertas | ✅ |
 | 8 | Renovação vinculada ao ciclo anterior, plano preventivo contínuo, dashboard por status e alertas de retorno | ✅ |
-| 9–10 | Relatórios PDF, testes e revisão de segurança | ⏳ |
+| 9 | PDF do plano completo (versão paciente e versão equipe) e relatório anual consolidado | ✅ |
+| 10 | Testes dos critérios de aceite e revisão de segurança clínica / LGPD | ⏳ |
 
 ## Stack
 
@@ -52,6 +53,18 @@ npx playwright test           # E2E (requer banco com seed e app rodando ou buil
 - `src/lib/triage/engine.ts`: motor da triagem (função pura; roda no navegador para pré-visualização e de
   novo no servidor na gravação).
 - `src/lib/clinical/exames.ts`: catálogo de exames por momento (baseline, 3, 6, 9, 12 meses).
+
+## Relatórios em PDF
+
+- `GET /pacientes/:id/plano/pdf?publico=paciente|equipe[&plano=:planoId]`: plano completo. A versão do
+  paciente usa linguagem simples (tratamentos, o que cada profissional fará, próximas consultas, exames dos
+  próximos 120 dias e sinais de alerta); a da equipe traz triagem, fases, critérios de evolução (sugestão do
+  sistema), indicadores baseline → atual, alertas, metas multidisciplinares, prescrições, eventos adversos,
+  retornos, exames, agenda e histórico de ciclos.
+- `GET /pacientes/:id/relatorio-anual/pdf?ano=AAAA`: relatório anual consolidado (seção 9).
+- Conteúdo montado por funções puras em `src/lib/relatorios/` (testadas em `tests/relatorios.test.ts`) e
+  desenhado por `src/lib/pdf/relatorio-pdf.tsx`. Exportação restrita aos perfis assistenciais
+  (`exportarRelatorio`) e registrada no `AuditLog` (ação `EXPORT`).
 
 ## LGPD e rastreabilidade
 

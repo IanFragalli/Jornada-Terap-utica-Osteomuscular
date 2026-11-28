@@ -178,18 +178,18 @@ export function montarSeries(e: { sexo: "MASCULINO" | "FEMININO"; triagem: Triag
     const ref = referencia(ind.chave, e.sexo);
     const baseline = unicos[0] ?? null;
     const atual = unicos.length ? unicos[unicos.length - 1] : null;
-    let variacao: number | null = null;
-    let variacaoPct: number | null = null;
-    let tendencia: Serie["tendencia"] = "SEM_DADOS";
-    if (baseline && atual && unicos.length >= 2) {
-      variacao = arred(atual.valor - baseline.valor);
-      variacaoPct = baseline.valor !== 0 ? arred(((atual.valor - baseline.valor) / Math.abs(baseline.valor)) * 100, 1) : null;
-      const lsc = LSC_DMO_PERCENT[ind.chave];
-      if (variacao === 0 || (lsc != null && variacaoPct != null && Math.abs(variacaoPct) < lsc)) tendencia = "SEM_MUDANCA";
-      else tendencia = (variacao > 0) === (ind.melhor === "MAIOR") ? "MELHORA" : "PIORA";
-    }
+    const { variacao, variacaoPct, tendencia } = unicos.length >= 2 ? compararValores(ind, baseline!.valor, atual!.valor) : { variacao: null, variacaoPct: null, tendencia: "SEM_DADOS" as const };
     return { indicador: ind, pontos: unicos, referencia: ref, baseline, atual, variacao, variacaoPct, tendencia, atualAlterado: !!atual && alterado(atual.valor, ref) };
   });
+}
+
+/** Variação entre dois valores do mesmo indicador e direção (DMO só conta acima do LSC). */
+export function compararValores(ind: Pick<Indicador, "chave" | "melhor">, inicial: number, final: number): { variacao: number; variacaoPct: number | null; tendencia: "MELHORA" | "PIORA" | "SEM_MUDANCA" } {
+  const variacao = arred(final - inicial);
+  const variacaoPct = inicial !== 0 ? arred(((final - inicial) / Math.abs(inicial)) * 100, 1) : null;
+  const lsc = LSC_DMO_PERCENT[ind.chave];
+  if (variacao === 0 || (lsc != null && variacaoPct != null && Math.abs(variacaoPct) < lsc)) return { variacao, variacaoPct, tendencia: "SEM_MUDANCA" };
+  return { variacao, variacaoPct, tendencia: (variacao > 0) === (ind.melhor === "MAIOR") ? "MELHORA" : "PIORA" };
 }
 
 function arred(v: number, casas = 2) {

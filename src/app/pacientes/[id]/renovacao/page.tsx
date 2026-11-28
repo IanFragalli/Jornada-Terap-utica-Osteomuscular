@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { exigirPermissao } from "@/lib/auth/session";
 import { pode } from "@/lib/auth/roles";
-import { avaliarCriterios, INDICADORES, montarSeries, type ExameEvolucao, type RetornoEvolucao } from "@/lib/clinical/evolucao";
+import { INDICADORES } from "@/lib/clinical/evolucao";
+import { evolucaoDoCiclo } from "@/lib/clinical/ciclo-evolucao";
 import { abordagemRenovacao, indicacaoRenovacao, INDICADORES_COMPARATIVO, ORIENTACOES_PREVENTIVO, parametrosPreventivo, ROTULO_STATUS_JORNADA, statusEfetivo } from "@/lib/clinical/renovacao";
-import { CLASSES_FARMACOLOGICAS, type Classe } from "@/lib/clinical/seguranca";
+import { CLASSES_FARMACOLOGICAS } from "@/lib/clinical/seguranca";
 import { ROTULO_ABORDAGEM, ROTULO_RISCO } from "@/lib/triage/engine";
 import { AltaPreventivo, Decisao } from "./decisao";
 
@@ -39,35 +40,7 @@ export default async function RenovacaoPage({ params }: { params: { id: string }
   const preventivo = p.planosPreventivos[0]?.ativo ? p.planosPreventivos[0] : null;
   const status = statusEfetivo({ statusJornada: p.statusJornada, fimPlanoAtivo: ativo?.dataFimPrevista ?? null, hoje });
 
-  // Dados de evolução de um ciclo: exames do ciclo + último resultado anterior de cada exame (baseline)
-  const exames: (ExameEvolucao & { carePlanId: string | null })[] = p.examOrders.map((e) => ({ codigo: e.codigo, status: e.status, dataResultado: e.dataResultado, valores: e.resultado as Record<string, number> | null, carePlanId: e.carePlanId }));
-  const dadosCiclo = (c: (typeof p.carePlans)[number]) => {
-    const fim = c.status === "ATIVO" ? hoje : new Date(Math.min(c.dataFimPrevista.getTime(), Date.now()));
-    const anteriores = new Map<string, ExameEvolucao>();
-    for (const x of exames.filter((x) => x.status === "LAUDADO" && x.dataResultado && x.dataResultado < c.dataInicio && x.carePlanId !== c.id).sort((a, b) => a.dataResultado!.getTime() - b.dataResultado!.getTime()))
-      anteriores.set(x.codigo, x);
-    const doCiclo = exames.filter((x) => x.carePlanId === c.id || (x.dataResultado && x.dataResultado >= c.dataInicio && x.dataResultado <= fim));
-    const a = c.assessment;
-    const triagem = a && (!c.planoAnteriorId || a.dataAvaliacao >= c.dataInicio)
-      ? { data: a.dataAvaliacao, valores: { preensaoKg: a.preensaoKg, sentarLevantar5xSeg: a.sentarLevantar5xSeg, tugSeg: a.tugSeg, velocidadeMarchaMs: a.velocidadeMarchaMs, circPanturrilhaCm: a.circPanturrilhaCm } }
-      : null;
-    const retornos: RetornoEvolucao[] = c.followUps.map((f) => ({
-      id: f.id, data: f.data, adesaoPercent: f.adesaoPercent, quedasNoPeriodo: f.quedasNoPeriodo, novaFratura: f.novaFratura, novaFraturaLocal: f.novaFraturaLocal,
-      valores: { preensaoKg: f.preensaoKg, sentarLevantar5xSeg: f.sentarLevantar5xSeg, tugSeg: f.tugSeg, velocidadeMarchaMs: f.velocidadeMarchaMs, circPanturrilhaCm: f.circPanturrilhaCm },
-      eventosGraves: ((f.eventosAdversos as { gravidade: string }[] | null) ?? []).filter((e) => e.gravidade === "GRAVE").length,
-      proximoRetorno: f.proximoRetorno,
-    }));
-    const series = montarSeries({ sexo: p.sexo, triagem, retornos, exames: [...Array.from(anteriores.values()), ...doCiclo] });
-    const criterios = avaliarCriterios({
-      abordagem: c.tipoAbordagem,
-      series,
-      retornos,
-      classesTerapia: Array.from(new Set(c.prescriptions.map((x) => x.classe as Classe))),
-      eventosGravesPrescricoes: c.prescriptions.flatMap((x) => x.eventosAdversos).filter((e) => e.gravidade === "GRAVE").length,
-    });
-    return { series, criterios, retornos, fim };
-  };
-  const ciclos = p.carePlans.map((c) => ({ c, ...dadosCiclo(c) }));
+  const ciclos = p.carePlans.map((c) => ({ c, ...evolucaoDoCiclo({ sexo: p.sexo, ciclo: c, exames: p.examOrders, hoje }) }));
   const cicloAtivo = ciclos.find((x) => x.c.status === "ATIVO");
 
   const cabecalho = (

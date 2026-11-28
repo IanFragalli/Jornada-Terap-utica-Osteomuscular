@@ -19,6 +19,8 @@ export const PERMISSOES = {
   registrarEventoAdverso: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   registrarResultadoExame: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   registrarAcompanhamento: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
+  // Relatórios em PDF trazem o prontuário completo: só perfis assistenciais (LGPD, necessidade)
+  exportarRelatorio: ["MEDICO", "NUTRICIONISTA", "FISIOTERAPEUTA", "EDUCADOR_FISICO"],
   gerenciarUsuarios: ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 
