@@ -25,14 +25,18 @@ export async function gerarExamesMomento(patientId: string, raw: unknown): Promi
   const { momento, inicioJornada, exames } = parsed.data;
   const m = momento as (typeof MOMENTOS)[number];
 
-  const paciente = await prisma.patient.findUnique({ where: { id: patientId }, select: { id: true } });
+  const paciente = await prisma.patient.findUnique({
+    where: { id: patientId },
+    select: { id: true, carePlans: { where: { status: "ATIVO" }, select: { id: true }, take: 1 } },
+  });
   if (!paciente) return { ok: false, erro: "Paciente não encontrado" };
+  const carePlanId = paciente.carePlans[0]?.id ?? null;
 
   const dataPrevista = m === "BASELINE" ? null : dataPrevistaMomento(inicioJornada, m);
   const dados = exames.map((e) => {
     const cat = exameDoMomento(m, e.codigo);
     if (!cat) throw new Error(`Exame ${e.codigo} não pertence ao momento ${m}`);
-    return { patientId, tipo: cat.tipo, codigo: cat.codigo, nome: cat.nome, justificativaClinica: e.justificativaClinica, momento: m, dataPrevista };
+    return { patientId, tipo: cat.tipo, codigo: cat.codigo, nome: cat.nome, justificativaClinica: e.justificativaClinica, momento: m, dataPrevista, carePlanId };
   });
 
   await prisma.$transaction(async (tx) => {

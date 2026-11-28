@@ -34,6 +34,7 @@ model User {
   auditLogs     AuditLog[]
   assessments   Assessment[]
   interventions Intervention[]
+  planosCriados CarePlan[]     @relation("PlanosCriados")
 }
 
 /// Rastreabilidade: quem alterou, quando e por quê (seção 13) + logs de acesso (LGPD)
@@ -189,6 +190,7 @@ model Assessment {
   criadoEm DateTime @default(now())
 
   examOrders ExamOrder[]
+  carePlans  CarePlan[]
 }
 
 // ─────────────────────────────── Exames ───────────────────────────────
@@ -251,8 +253,17 @@ model CarePlan {
   patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
   tipoAbordagem   Abordagem
   dataInicio      DateTime
-  duracaoMeses    Int // 3–12 (validado na aplicação)
+  duracaoMeses    Int // 3–12, dentro da faixa da abordagem (validado na aplicação)
+  dataFimPrevista DateTime
   status          StatusPlano @default(ATIVO)
+  motivoStatus    String?
+  /// Triagem que originou o plano
+  assessmentId    String?
+  assessment      Assessment? @relation(fields: [assessmentId], references: [id])
+  criadoPorId     String?
+  criadoPor       User?       @relation("PlanosCriados", fields: [criadoPorId], references: [id])
+  /// Obrigatória quando a abordagem difere da definida na triagem
+  justificativaAbordagem String?
   objetivosPorFase Json
   criteriosEvolucao Json
   versao          Int         @default(1)
